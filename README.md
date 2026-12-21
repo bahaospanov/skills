@@ -66,8 +66,16 @@ the report reaches Claude with your next message and is acted on when you ask.
 ### git-gates
 
 Pushing is a deploy, so the agent needs the user's word in the current turn: the
-prompt that opened it or one typed while it ran. If a consent check itself fails,
-the call is blocked.
+prompt that opened it or one typed while it ran. A turn the user stopped and then
+resumed with a bare "go on" or "continue" (продолжай, давай дальше) keeps the
+stopped turn's words. If a consent check itself fails, the call is blocked.
+
+The words outlive the process: a session resumed in a new one, as T3 Code does
+for each prompt after an idle spell or an interrupt, reads back the last 30
+prompts the earlier process tracked, which the mod keeps in its store for the 16
+latest sessions, as long as the transcript still ends as those prompts do. In
+the transcript, another session's report, a compaction's summary and a skill's
+text are nobody's word.
 
 | Check | Runs on | Needs | Then |
 | --- | --- | --- | --- |

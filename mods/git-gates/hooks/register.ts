@@ -21,10 +21,10 @@ import {
   rebasePushNote,
 } from './consent'
 import { GRANT_DEFAULT_TTL_S, grantArgsOf, isLive, openGrant, spend, type Grant } from './grants'
+import { ageOf, continues, interruptedLast, promptsOf, recordOf, standIn, turnOf, upToDate, type Prompt } from './history'
 import {
   branchesOf,
   commandDir,
-  currentTurn,
   defaultBranchOf,
   deletedBranches,
   FALLBACK_BASES,
@@ -39,32 +39,61 @@ import { CONTINUATION_ORIGINS, CONTINUATION_PLUGINS } from './shared/continuatio
 const GRANT_TOOL = /^mcp__(plugin_)?git-gates__grant$/
 const HUMAN_ORIGINS: readonly string[] = ['composer', 'bridge', 'sdk']
 const LOOKBACK = 30
+const RECORD_KEY = 'prompts:'
+const KEPT_SESSIONS = 16
 
-type Prompt = { text: string; human: boolean; turnId?: string | undefined }
 type Verdict = { reason: string } | { note?: string }
+// `earlier`: what the session's earlier processes tracked, read back from the store; `prompts`: what this one tracked.
+type Session = { id: string | undefined; earlier: Prompt[]; prompts: Prompt[] }
 
-let prompts: Prompt[] = []
+const sessions = new Map<string | undefined, Promise<Session>>()
 let grant: Grant | undefined
 let grantTool = 'mcp__git-gates__grant'
 
-// Transcript rows carry no origin, so the engine's own user-role rows are told apart by their markup.
-const ENGINE_ROW = /<task-notification>|<local-command-(caveat|stdout|stderr)>/
-const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g
+const messagesOf = ($: EngineInterface) => $.session.messages().catch(() => [])
 
-// Tracked prompts are exact; after a reload or resume the transcript stands in, minus the engine's rows.
+// 2026-12-21, boleiik: T3 Code runs each prompt after an idle spell or an interrupt in a new process resuming the
+// session, so the prompts one process tracked are gone in the next unless the store hands them over.
+const load = async ($: EngineInterface, id: string | undefined): Promise<Session> => {
+  const stored = id === undefined ? [] : promptsOf(await $.store.get(RECORD_KEY + id).catch(() => undefined))
+  const earlier = stored.length > 0 && upToDate(stored, await messagesOf($)) ? stored : []
+  return { id, earlier, prompts: [] }
+}
+
+const sessionOf = async ($: EngineInterface) => {
+  const id = await $.session.id().catch(() => undefined)
+  const session = sessions.get(id) ?? load($, id)
+  sessions.set(id, session)
+  return session
+}
+
+const prune = async ($: EngineInterface, key: string) => {
+  const others = (await $.store.keys()).filter((k) => k.startsWith(RECORD_KEY) && k !== key)
+  if (others.length < KEPT_SESSIONS) return
+  const aged = await Promise.all(others.map(async (k) => ({ key: k, at: ageOf(await $.store.get(k)) })))
+  for (const old of aged.sort((a, b) => b.at - a.at).slice(KEPT_SESSIONS - 1)) await $.store.delete(old.key)
+}
+
+// A record that cannot be written is deleted, so the next process does not read back one from before.
+const save = async ($: EngineInterface, session: Session) => {
+  if (session.id === undefined) return
+  const key = RECORD_KEY + session.id
+  const record = recordOf([...session.earlier, ...session.prompts].slice(-LOOKBACK), await $.clock.now())
+  if (record === undefined) return $.store.delete(key)
+  await prune($, key)
+  await $.store.set(key, record).catch(() => $.store.delete(key))
+}
+
+// Tracked prompts are exact; with none, from this process or an earlier one, the transcript stands in.
 const recentPrompts = async ($: EngineInterface, count: number): Promise<Prompt[]> => {
-  if (prompts.length > 0) return prompts.slice(-count)
-  const messages = await $.session.messages()
-  return messages
-    .filter((m) => m.role === 'user' && !m.toolResults?.length && !ENGINE_ROW.test(m.text))
-    .map((m) => ({ text: m.text.replace(REMINDER, '').trim(), human: true }))
-    .filter((p) => p.text !== '')
-    .slice(-count)
+  const session = await sessionOf($)
+  const tracked = [...session.earlier, ...session.prompts]
+  return tracked.length > 0 ? tracked.slice(-count) : standIn(await $.session.messages(), count)
 }
 
 // What the user typed in the current turn: its opening prompt plus anything typed while it ran.
 const typedThisTurn = async ($: EngineInterface) => {
-  const turn = currentTurn(await recentPrompts($, LOOKBACK))
+  const turn = turnOf(await recentPrompts($, LOOKBACK))
   return turn.length === 0 ? undefined : turn.filter((p) => p.human).map((p) => p.text)
 }
 
@@ -187,10 +216,14 @@ const enforce = async <R>($: EngineInterface, verdict: Verdict, run: () => Promi
 }
 
 export const register: Register = (on) => {
-  on('prompt.submit', ($, e, next) => {
+  on('prompt.submit', async ($, e, next) => {
     if (e.origin.kind === 'plugin' && CONTINUATION_PLUGINS.includes(e.origin.name)) return next(e)
     if (CONTINUATION_ORIGINS.includes(e.origin.kind)) return next(e)
-    prompts = [...prompts, { text: e.text, human: HUMAN_ORIGINS.includes(e.origin.kind), turnId: e.turnId }].slice(-LOOKBACK)
+    const session = await sessionOf($)
+    const human = HUMAN_ORIGINS.includes(e.origin.kind)
+    const resumes = human && e.turnId === undefined && continues(e.text) && interruptedLast(await messagesOf($))
+    session.prompts = [...session.prompts, { text: e.text, human, turnId: e.turnId, ...(resumes ? { resumes } : {}) }].slice(-LOOKBACK)
+    await save($, session).catch(() => undefined)
     return next(e)
   })
 
