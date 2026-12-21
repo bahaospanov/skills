@@ -27,7 +27,7 @@ Reachable only when you type them (Claude Code: `disable-model-invocation: true`
 
 - **[presentation](skills/presentation/SKILL.md)**: Phone-sized slides of what changed for a product's users, one changed place per slide: its page URL and desktop before/after shots with the change outlined, rendered as 4:5 PNGs with a caption to post in a chat; release builds its release album with it.
 - **[release](skills/release/SKILL.md)**: Integration branch to production: fold fixup commits into their parent, cut waves around migrations and one-time steps, ship wave by wave with a runbook issue, then tag a SemVer release, move the shipped issues to production and close the ones their checks verify, and build a phone-sized release album.
-- **[setup-triage-labels](skills/setup-triage-labels/SKILL.md)**: A repo's issue labels from one base set (type, priority, shipped to dev and production), set as work ships by the playbook's issue lifecycle, written to `docs/agents/triage-labels.md` with the recipes that list and relabel by them; the project's own labels sit under it and survive every re-run. Replaces the label instructions other setups left, such as [mattpocock/skills `setup-matt-pocock-skills`](https://github.com/mattpocock/skills/tree/main/skills/engineering/setup-matt-pocock-skills)' triage roles, whose setup flow it adapts (MIT), and brings the tracker's labels in line.
+- **[setup-skills](skills/setup-skills/SKILL.md)**: A repo's setup for the skills, the playbook's and Matt Pocock's: `docs/agents/issue-tracker.md` with the sections his skills look up (publish, fetch, blocking, wayfinding), `docs/agents/domain.md` for the glossary and ADRs, and `docs/agents/triage-labels.md`, the issue labels from one base set (type, priority, shipped to dev and production) set as work ships by the playbook's issue lifecycle, with the labels skills own and the project's own, which survive every re-run. Replaces [mattpocock/skills `setup-matt-pocock-skills`](https://github.com/mattpocock/skills/tree/main/skills/engineering/setup-matt-pocock-skills), whose flow and templates it adapts (MIT), and brings the tracker's labels in line.
 
 ### Model-invoked
 
@@ -40,7 +40,7 @@ Model- or user-reachable.
 
 ### Matt Pocock's
 
-Every skill in the engineering and productivity folders of [mattpocock/skills](https://github.com/mattpocock/skills), copied from one pinned release into [`skills/mattpocock/`](skills/mattpocock/README.md) (MIT), which lists them. His `pr` gives way to mr, and his `setup-matt-pocock-skills` and `triage` to setup-triage-labels.
+Every skill in the engineering and productivity folders of [mattpocock/skills](https://github.com/mattpocock/skills), copied from one pinned release into [`skills/mattpocock/`](skills/mattpocock/README.md) (MIT), which lists them. His `pr` gives way to mr, his `setup-matt-pocock-skills` to setup-skills, and his `triage` to the playbook's issue lifecycle; the sync rewrites the lines of his skills that point at them.
 
 ## Mods
 

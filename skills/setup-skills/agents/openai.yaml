@@ -1,0 +1,5 @@
+interface:
+  display_name: "Setup Skills"
+  short_description: "Configure a repo's issue tracker, domain docs and labels for the skills"
+policy:
+  allow_implicit_invocation: false

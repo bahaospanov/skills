@@ -1,7 +1,7 @@
 {
   "name": "bahaospanov-skills",
   "version": "2.0.1",
-  "description": "Bakhtiyar Ospanov's agent skills (mr, playbook, presentation, release, scheme, setup-triage-labels, test-design), plus Matt Pocock's engineering and productivity skills that those don't replace.",
+  "description": "Bakhtiyar Ospanov's agent skills (mr, playbook, presentation, release, scheme, setup-skills, test-design), plus Matt Pocock's engineering and productivity skills that those don't replace.",
   "author": {
     "name": "Bakhtiyar Ospanov"
   },
@@ -13,7 +13,7 @@
     "./skills/presentation",
     "./skills/release",
     "./skills/scheme",
-    "./skills/setup-triage-labels",
+    "./skills/setup-skills",
     "./skills/test-design",
     "./skills/mattpocock/skills/engineering/ask-matt",
     "./skills/mattpocock/skills/engineering/code-review",
