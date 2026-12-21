@@ -14,7 +14,7 @@ Two kinds of plugin share this repo and its marketplace (`.claude-plugin/marketp
 - A skill folder holds `SKILL.md`, reference files named in UPPERCASE (`REWRITE.md`), and `agents/openai.yaml` (Codex picker metadata).
 - Invocation, kept the same in Claude Code and Codex: [.agents/invocation.md](.agents/invocation.md).
 - Every skill is listed in the root manifest and in the README under **User-invoked** or **Model-invoked**, its name linked to its SKILL file. Run `claude plugin validate .` after touching a manifest; its one warning, that this CLAUDE.md is not plugin context, is expected.
-- An unfinished skill sits in `skills/in-progress/<name>/` instead, listed only in [skills/in-progress/README.md](skills/in-progress/README.md): no manifest entry, README line or changeset, so a release neither ships nor announces it. It graduates by moving to `skills/<name>/` and gaining all three; its old symlinks then dangle, so delete them.
+- An unfinished skill sits in `skills/in-progress/<name>/` instead, listed only in [skills/in-progress/README.md](skills/in-progress/README.md): no manifest entry, README line or changeset, so a release neither ships nor announces it. It graduates by moving to `skills/<name>/` and gaining all three.
 - Matt Pocock's skills sit in `skills/mattpocock/skills/<category>/<name>/`, in the same plugin, and their guides in `skills/mattpocock/docs/<category>/`, as in his repo. That folder is written only by `npm run sync:mattpocock` (the release its `VERSION` pins; `-- <vX.Y.Z>` or `-- latest` moves the pin): it copies every skill in his `CATEGORIES` folders except the ones its `REPLACED` names, with each one's guide, and rewrites their manifest entries and that folder's README, which lists them in place of the top-level README. A skill here that replaces one of his adds it to `REPLACED`. A sync fails rather than drop a copied skill the release no longer has; deleting its folder first lets it go. Never edit his files here: the next sync overwrites them.
 
 ## Unreleased work
@@ -22,7 +22,7 @@ Two kinds of plugin share this repo and its marketplace (`.claude-plugin/marketp
 Users install from GitHub `main`: a fresh install copies its latest commit, an existing one updates only when `version` changes. Keep unfinished work in local commits or on a branch; push to `main` only with a release.
 
 - Claude Code on the maintainer's machine runs this checkout: the `bahaospanov` marketplace is added from the folder (`claude plugin marketplace add <path to this checkout>`, then `claude plugin install <plugin>@bahaospanov` for each), so edits load on `/reload-plugins` or the next session, with no release.
-- `scripts/link-skills.sh` symlinks every skill into `~/.claude/skills` and `~/.agents/skills`. Use it or the `bahaospanov-skills` plugin, not both; beside the plugin, `scripts/link-skills.sh --in-progress` links only the in-progress skills.
+- `scripts/link-skills.sh` symlinks every skill into `~/.agents/skills`, which Codex reads, and into `~/.claude/skills`, which Claude Code reads. With the `bahaospanov-skills` plugin installed for the user, `~/.claude/skills` gets only the in-progress skills, since the plugin brings the rest. Each run first drops its links into `skills/`, so a removed skill leaves none dangling. Rerun it after a skill is added, removed or moved.
 
 ## Releasing
 
