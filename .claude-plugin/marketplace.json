@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/claude-code-marketplace.json",
   "name": "bahaospanov",
-  "description": "Bakhtiyar Ospanov's Claude Code mods, built on function hooks.",
+  "description": "Bakhtiyar Ospanov's agent skills, Matt Pocock's included, and Claude Code mods built on function hooks.",
   "owner": {
     "name": "Bakhtiyar Ospanov"
   },
@@ -43,7 +43,7 @@
     },
     {
       "name": "bahaospanov-skills",
-      "description": "Every skill in this repo's skills/ folder.",
+      "description": "Every skill in this repo's skills/ folder: Bakhtiyar Ospanov's, and Matt Pocock's engineering and productivity skills in skills/mattpocock/, minus the ones his replace.",
       "source": "./"
     }
   ],
