@@ -1,5 +1,19 @@
 # bahaospanov
 
+## 1.34.0
+
+### Minor Changes
+
+- 688450f: - **bahaospanov-skills**: mr keeps screenshots in the MR and its issue, out of the repository: they are taken in a scratch directory and go up with `--attach`, the body referencing each as `./<file>` until the upload swaps in its asset. The playbook's cleanup no longer has a screenshots branch to remove.
+- 1c95b8f: - **bahaospanov-skills**: mr tells a flow's screenshots as a storyboard, a frame for each state the user passes through, titled by step and levelled to one height so the forge lines the row up; a second flow gets its own row.
+- 34b2321: - **bahaospanov-skills**: release promotes each wave through an MR from a branch pinned at the wave's tip, merged at that exact SHA, instead of pushing the target branch; where the forge cannot merge as a fast-forward, it pushes the SHA and the forge records the MR as merged.
+- e91dee5: - **bahaospanov-skills**: prototype-stages is removed.
+
+### Patch Changes
+
+- f39226a: - **git-gates**, **git-tidy**, **lean-docs**, **lean-comments**, **lean-scripts**, **lean-tests**, **traffic-light**: moved into `mods/`; an install picks up the new path on its next update, and nothing else changes.
+- 510183e: - **traffic-light**: a Herdr subtask's pane waits for its subagents, so work merging while background agents still run no longer closes the pane and stops them with it.
+
 ## 1.33.0
 
 ### Minor Changes
