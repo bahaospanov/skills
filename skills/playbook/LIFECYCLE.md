@@ -1,6 +1,6 @@
 # Lifecycle
 
-An issue's states, from created to closed, and what each puts on the issue. Labels come from the project's `docs/agents/triage-labels.md`, written by `/setup-triage-labels`: an issue carries only the labels that file lists, changed as its recipes change them. A project without the file runs the same states without labels.
+An issue's states, from created to closed, and what each puts on the issue. Labels come from the project's `docs/agents/triage-labels.md`, written by `/setup-skills`: an issue carries only the labels that file lists, changed as its recipes change them. A project without the file runs the same states without labels.
 
 ## Production
 

@@ -1,6 +1,6 @@
 # Triage labels
 
-Written by `/setup-triage-labels`: re-running it rewrites everything above **Project labels** and keeps that section. This file is the project's whole label vocabulary; a label instruction anywhere else gives way to it.
+Written by `/setup-skills`: re-running it rewrites everything above **Project labels** and keeps that section. This file is the project's whole label vocabulary; a label instruction anywhere else gives way to it.
 
 ## Base set
 
@@ -20,9 +20,23 @@ Written by `/setup-triage-labels`: re-running it rewrites everything above **Pro
 
 An issue carries one `type::` and one `priority::`: changing either removes the old one in the same call, since only GitLab Premium enforces a scope. `shipped::` labels add up: `shipped::prod` joins `shipped::dev`.
 
+## Skill labels
+
+Set by the skill that owns them, never by triage.
+
+| Label | Colour | Meaning |
+| --- | --- | --- |
+| `wayfinder:map` | `#5f9ea0` | A wayfinder map: the decisions on the way to one destination, its tickets as children |
+| `wayfinder:research` | `#5f9ea0` | A wayfinder ticket: a fact a decision waits on, found by reading |
+| `wayfinder:prototype` | `#5f9ea0` | A wayfinder ticket: a rough artifact to react to |
+| `wayfinder:grilling` | `#5f9ea0` | A wayfinder ticket: a decision talked through with the user |
+| `wayfinder:task` | `#5f9ea0` | A wayfinder ticket: manual work a decision is blocked on |
+
+A wayfinder map and its tickets carry only these, no `type::` or `priority::`: they are decisions, not work. The untriaged lists below show them; triage passes them by.
+
 ## When labels change
 
-An issue's states set them, from created to closed, with its assignee and dates: the playbook skill's `LIFECYCLE.md`. The release skill labels its runbook `type::release`.
+An issue's states set them, from created to closed, with its assignee and dates: the playbook skill's `LIFECYCLE.md`. The release skill labels its runbook `type::release`. A skill that names a triage role, such as to-spec's or to-tickets' `ready-for-agent`, gets the labels `LIFECYCLE.md` gives a created issue instead.
 
 Labels change by adding and removing; sending the whole set replaces it and drops what someone else just added. Every label comes from this file. The tracker turns any other string into a new label on first use, so an issue goes without the labels this file lacks; a new one is the user's to add, as a row under Project labels.
 

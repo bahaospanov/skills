@@ -2,7 +2,16 @@
 
 Copied from [mattpocock/skills v1.3.2](https://github.com/mattpocock/skills/tree/v1.3.2), commit `d1478fcb140d`, by `scripts/sync-mattpocock.mjs`, under his [LICENSE](LICENSE) (MIT). [VERSION](VERSION) pins the release: `npm run sync:mattpocock` copies it again, `-- <vX.Y.Z>` or `-- latest` moves the pin. Don't edit them here: the next sync overwrites every file.
 
-Every skill in his engineering and productivity folders, except the ones a skill of this repo replaces: `pr` by `mr`; `setup-matt-pocock-skills` and `triage` by `setup-triage-labels`. The skills are in `skills/`; each one's guide, in `docs/` as in his repo, says what it does and when to reach for it, and no skill reads them.
+Every skill in his engineering and productivity folders, except the ones a skill of this repo replaces: `pr` by `mr`; `setup-matt-pocock-skills` by `setup-skills`; `triage` by `playbook`. The skills are in `skills/`; each one's guide, in `docs/` as in his repo, says what it does and when to reach for it, and no skill reads them.
+
+The guides are his word for word. In the skills, the sync's `REWRITES` change what would send an agent to a skill this repo replaces:
+
+- every skill: points at `/setup-skills`, which writes the files his setup did
+- [to-spec](skills/engineering/to-spec/SKILL.md): labels the spec from `docs/agents/triage-labels.md`, not with his `ready-for-agent`
+- [to-tickets](skills/engineering/to-tickets/SKILL.md): labels the tickets from `docs/agents/triage-labels.md`, not with his `ready-for-agent`
+- [ask-matt](skills/engineering/ask-matt/SKILL.md): sends a PR's description to `/mr`
+- [ask-matt](skills/engineering/ask-matt/SKILL.md): drops the `/triage` on-ramp
+- [ask-matt](skills/engineering/ask-matt/SKILL.md): drops `/triage` from the skills that run `/grilling`
 
 ## engineering
 
