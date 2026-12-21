@@ -171,15 +171,15 @@ Without it Claude Code skips the mods silently. Then, in Claude Code:
 
 ## Develop
 
-One folder per mod. `tsconfig.json` and `types/` are shared. An installed mod
+One folder per mod, under `mods/`. `tsconfig.json` and `types/` are shared. An installed mod
 carries only its own folder, so code two mods share is copied into each one's
 `hooks/shared/`.
 
 ```sh
-CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir ./<mod> --debug
+CLAUDE_CODE_ENABLE_FUNCTION_HOOKS=1 claude --plugin-dir ./mods/<mod> --debug
 ```
 
-Saving a file under `<mod>/hooks/` reloads the mod. Repeat `--plugin-dir` to
+Saving a file under `mods/<mod>/hooks/` reloads the mod. Repeat `--plugin-dir` to
 load several.
 
 ## Check
@@ -189,8 +189,8 @@ npm run typecheck                 # tsc over every mod and its tests
 npm run check:shared              # hooks/shared/ copies are identical across mods
 npm run check:continuations       # every mod sending follow-up prompts is named where git-gates reads them
 npm run check:version             # every plugin.json carries package.json's version
-claude plugin validate ./<mod>    # what the engine sees the module hook and call
-claude plugin test ./<mod>        # the mod's tests/
+claude plugin validate ./mods/<mod>    # what the engine sees the module hook and call
+claude plugin test ./mods/<mod>        # the mod's tests/
 ```
 
 ## Types

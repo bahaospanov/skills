@@ -9,37 +9,37 @@
     {
       "name": "git-gates",
       "description": "Gates git work on the user's word: no commit, push, MR opening or merge without their say-so in the current turn, a protected branch named, a grant for a commit per task; a negated keyword does not count.",
-      "source": "./git-gates"
+      "source": "./mods/git-gates"
     },
     {
       "name": "git-tidy",
       "description": "Keeps git history tidy: commit messages in Conventional Commits with no Claude credit, then a Haiku review of the body; an MR whose branch lacks the target's latest commit is refused.",
-      "source": "./git-tidy"
+      "source": "./mods/git-tidy"
     },
     {
       "name": "lean-docs",
       "description": "Docs worth keeping: docs-review asks Haiku whether new text will be read again, docs-no-repeat-code flags lines that may restate code, limit-docs shows a one-line notice when a turn adds too much prose.",
-      "source": "./lean-docs"
+      "source": "./mods/lean-docs"
     },
     {
       "name": "lean-comments",
       "description": "Comments worth keeping: limit-edits flags comment-heavy edits, limit-turns shows a one-line notice when a turn's diff adds too many comments.",
-      "source": "./lean-comments"
+      "source": "./mods/lean-comments"
     },
     {
       "name": "lean-scripts",
       "description": "Scripts worth keeping: scripts-review asks Haiku whether a new script could just be typed again when needed.",
-      "source": "./lean-scripts"
+      "source": "./mods/lean-scripts"
     },
     {
       "name": "lean-tests",
       "description": "Tests worth keeping: static-text asks Haiku whether the text assertions a UI test gains only retype copy its component always shows.",
-      "source": "./lean-tests"
+      "source": "./mods/lean-tests"
     },
     {
       "name": "traffic-light",
       "description": "A band above the prompt says whether the session's main work is done, side work in other checkouts aside: green before any work starts, and once its PR is merged into an integration branch, or its commit pushed straight to one, and that push's pipeline passed; yellow while it waits on the PR or the pipeline, red when it needs you. A Herdr subtask's pane closes a minute after its main work turns green.",
-      "source": "./traffic-light"
+      "source": "./mods/traffic-light"
     },
     {
       "name": "bahaospanov-skills",

@@ -2,12 +2,12 @@
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-const listed = readFileSync('git-gates/hooks/shared/continuations.ts', 'utf8').match(/CONTINUATION_PLUGINS[^=]*=\s*\[([^\]]*)\]/)?.[1] ?? ''
+const listed = readFileSync('mods/git-gates/hooks/shared/continuations.ts', 'utf8').match(/CONTINUATION_PLUGINS[^=]*=\s*\[([^\]]*)\]/)?.[1] ?? ''
 const named = new Set([...listed.matchAll(/'([^']+)'/g)].map((m) => m[1]))
 
 const senders = new Set()
-for (const mod of readdirSync('.', { withFileTypes: true })) {
-  const dir = join(mod.name, 'hooks')
+for (const mod of readdirSync('mods', { withFileTypes: true })) {
+  const dir = join('mods', mod.name, 'hooks')
   if (!mod.isDirectory() || !existsSync(dir)) continue
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.ts'))) {
     if (/\$\.prompt\.submit\(/.test(readFileSync(join(dir, file), 'utf8'))) senders.add(mod.name)

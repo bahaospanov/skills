@@ -2,7 +2,7 @@
 
 Two kinds of plugin share this repo and its marketplace (`.claude-plugin/marketplace.json`):
 
-- **mods**: a folder each (`git-gates/`, `lean-docs/`, …) with its own `.claude-plugin/plugin.json`. Building and checking them: README, "Develop" and "Check".
+- **mods**: a folder each under `mods/` (`mods/git-gates/`, …) with its own `.claude-plugin/plugin.json`. Building and checking them: README, "Develop" and "Check".
 - **skills**: `skills/<name>/`, shipped together as one plugin, `bahaospanov-skills`, whose manifest is the root `.claude-plugin/plugin.json`.
 
 ## Mods

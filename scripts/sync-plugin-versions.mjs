@@ -9,7 +9,7 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..");
 const { version } = JSON.parse(readFileSync(join(repo, "package.json"), "utf8"));
 const check = process.argv.includes("--check");
 
-const manifests = [".", ...readdirSync(repo, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)]
+const manifests = [".", ...readdirSync(join(repo, "mods"), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => join("mods", d.name))]
   .map((dir) => join(repo, dir, ".claude-plugin", "plugin.json"))
   .filter(existsSync);
 

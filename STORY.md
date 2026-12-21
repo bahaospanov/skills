@@ -66,7 +66,7 @@ Every rule lives where people can read it and see what it is for; memory holds o
 1. Name the incident: date, project, what broke, and the text rule it broke. With none, write the rule in the playbook, or in the project's docs when it is that project's alone, and stop.
 2. Pick its kind, operator or project, and with it the plugin.
 3. Check it in code when code can decide; a model judgment only advises or asks.
-4. Head the check's module with the incident, as `lean-tests/hooks/static-text.ts` does, and add its row to the ledger.
+4. Head the check's module with the incident, as `mods/lean-tests/hooks/static-text.ts` does, and add its row to the ledger.
 
 The rule is done when its module and its ledger row name the same incident. Adding, moving or removing a rule updates the ledger with the reason; fixes and tweaks stay out of this file.
 
