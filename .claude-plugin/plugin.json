@@ -1,7 +1,7 @@
 {
   "name": "bahaospanov-skills",
   "version": "1.34.0",
-  "description": "Bakhtiyar Ospanov's agent skills: mr, playbook, presentation, release, scheme, setup-triage-labels, test-design.",
+  "description": "Bakhtiyar Ospanov's agent skills (mr, playbook, presentation, release, scheme, setup-triage-labels, test-design), plus Matt Pocock's engineering and productivity skills that those don't replace.",
   "author": {
     "name": "Bakhtiyar Ospanov"
   },
@@ -14,6 +14,30 @@
     "./skills/release",
     "./skills/scheme",
     "./skills/setup-triage-labels",
-    "./skills/test-design"
+    "./skills/test-design",
+    "./skills/mattpocock/skills/engineering/ask-matt",
+    "./skills/mattpocock/skills/engineering/code-review",
+    "./skills/mattpocock/skills/engineering/codebase-design",
+    "./skills/mattpocock/skills/engineering/diagnosing-bugs",
+    "./skills/mattpocock/skills/engineering/domain-modeling",
+    "./skills/mattpocock/skills/engineering/grill-with-docs",
+    "./skills/mattpocock/skills/engineering/implement",
+    "./skills/mattpocock/skills/engineering/implement-spec",
+    "./skills/mattpocock/skills/engineering/improve-codebase-architecture",
+    "./skills/mattpocock/skills/engineering/prototype",
+    "./skills/mattpocock/skills/engineering/research",
+    "./skills/mattpocock/skills/engineering/retro",
+    "./skills/mattpocock/skills/engineering/tdd",
+    "./skills/mattpocock/skills/engineering/to-spec",
+    "./skills/mattpocock/skills/engineering/to-tickets",
+    "./skills/mattpocock/skills/engineering/wayfinder",
+    "./skills/mattpocock/skills/engineering/wizard",
+    "./skills/mattpocock/skills/productivity/grill-me",
+    "./skills/mattpocock/skills/productivity/grilling",
+    "./skills/mattpocock/skills/productivity/handoff",
+    "./skills/mattpocock/skills/productivity/teach",
+    "./skills/mattpocock/skills/productivity/to-questionnaire",
+    "./skills/mattpocock/skills/productivity/wait-what",
+    "./skills/mattpocock/skills/productivity/writing-for-agents"
   ]
 }

@@ -1,8 +1,10 @@
 # bahaospanov
 
-Bakhtiyar Ospanov's agent skills, and Claude Code mods: plugins built on function hooks.
+Bakhtiyar Ospanov's agent skills, with [Matt Pocock's](https://github.com/mattpocock/skills) on board, and Claude Code mods: plugins built on function hooks.
 
 ## Skills
+
+One install brings both sets: these skills, and Matt Pocock's from [`skills/mattpocock/`](skills/mattpocock/README.md), minus the ones these replace.
 
 For any agent the [skills CLI](https://github.com/vercel-labs/skills) supports:
 
@@ -17,7 +19,7 @@ Or in Claude Code, all of them as one plugin, invoked as `/bahaospanov-skills:<s
 /plugin install bahaospanov-skills@bahaospanov
 ```
 
-Pick one: installing both leaves every skill twice.
+Pick one: installing both leaves every skill twice, and so does keeping `mattpocock-skills` installed beside either.
 
 ### User-invoked
 
@@ -35,6 +37,10 @@ Model- or user-reachable.
 - **[playbook](skills/playbook/SKILL.md)**: How a change goes from issue to merged branch and closed issue, in parts: issues, branches, commits, cleanup, the issue's lifecycle, with mr for the MR. A project states its facts (base branch, issue number format, deviations) in a `### Playbook` block of its AGENTS.md.
 - **[scheme](skills/scheme/SKILL.md)**: ASCII schematic of a code change: control flow, data flow, before/after, or layers.
 - **[test-design](skills/test-design/SKILL.md)**: How a test earns its place: each business rule told once, as one story through one seam, interaction checked by worked example, nothing too thin or too tangled to keep.
+
+### Matt Pocock's
+
+Every skill in the engineering and productivity folders of [mattpocock/skills](https://github.com/mattpocock/skills), copied from one pinned release into [`skills/mattpocock/`](skills/mattpocock/README.md) (MIT), which lists them. His `pr` gives way to mr, and his `setup-matt-pocock-skills` and `triage` to setup-triage-labels.
 
 ## Mods
 
