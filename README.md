@@ -57,6 +57,7 @@ One mod per purpose. Why each one and each of its rules exists: [STORY.md](STORY
 | [lean-scripts](#lean-scripts) | Scripts worth keeping |
 | [lean-tests](#lean-tests) | Tests worth keeping |
 | [traffic-light](#traffic-light) | The band says whether the session's work is done, and closes a finished Herdr subtask |
+| [lazy-reply](#lazy-reply) | Answer Claude with a press instead of typing |
 
 Haiku reviews are gated in code first, so a call that cannot fail the review
 costs no model call. End-of-turn checks read the git diff of repos the turn
@@ -158,6 +159,23 @@ It runs `git` and reads the forge `origin` points at. A host named github (githu
 - `glab` on the PATH, signed in to that host.
 
 A token goes only to the host its `GITLAB_URL` names, or with none to the remote's host, and only in a header. Any other host, or a GitLab with none of the three, reads red: "can't read …".
+
+### lazy-reply
+
+When a turn ends with Claude waiting on you and the next step is definite, such as work ready to ship or a choice between options, a row of buttons above the prompt holds the answers:
+
+```
+MR !12 is green
+╭───────────────╮ ╭────────────────╮ ╭─────╮
+│  1: Merge ⭐  │ │  2: Show diff  │ │  ✕  │
+╰───────────────╯ ╰────────────────╯ ╰─────╯
+```
+
+Click one, or press its number while the input is empty. ⭐ marks the answer Claude recommends, if it recommends one.
+
+A press sends the answer at once, as a message from you. git-gates counts only messages you typed, so with it installed a commit, push or merge still needs a typed word.
+
+The buttons go once you press one, press ✕ or send a message, or when Claude does more work. Claude offers them through the `offer` tool (`mcp__lazy-reply__offer`), told by the system prompt to call it only when the next step is definite; a subagent can't. In a short terminal the outlines are dropped so every button stays on screen.
 
 ## Install mods
 
