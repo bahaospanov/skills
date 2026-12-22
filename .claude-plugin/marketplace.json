@@ -42,6 +42,11 @@
       "source": "./mods/traffic-light"
     },
     {
+      "name": "lazy-reply",
+      "description": "Buttons above the prompt for the answer Claude waits on when the next step is definite: a press sends it.",
+      "source": "./mods/lazy-reply"
+    },
+    {
       "name": "bahaospanov-skills",
       "description": "Every skill in this repo's skills/ folder: Bakhtiyar Ospanov's, and Matt Pocock's engineering and productivity skills in skills/mattpocock/, minus the ones his replace.",
       "source": "./"
