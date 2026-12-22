@@ -176,7 +176,7 @@ Click one, or press its number while the input is empty. ⭐ marks the answer Cl
 
 A press sends the answer at once, as a message from you, and git-gates counts it as your word. You see only the button, so an offer is refused when a message approves a commit, push, merge, release or PR its button doesn't name.
 
-The buttons go once you press one, press ✕ or send a message, or when Claude does more work. Claude offers them through the `offer` tool (`mcp__lazy-reply__offer`), told by the system prompt to call it only when the next step is definite; a subagent can't. In a short terminal the outlines are dropped so every button stays on screen.
+The buttons go once you press one, press ✕ or send a message, or when Claude does more work. Claude offers them through the `offer` tool (`mcp__lazy-reply__offer`), told by the system prompt to call it only when the next step is definite; a subagent can't. In a narrow terminal the buttons take several lines and ✕ moves beside the question; in a short one a quiet background stands in for the outlines, so every button stays on screen.
 
 ## Install mods
 
