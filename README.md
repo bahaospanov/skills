@@ -86,7 +86,7 @@ The rules' text lives in the [playbook](skills/playbook/SKILL.md).
 | Check | Runs on | Needs | Then |
 | --- | --- | --- | --- |
 | messages | A git commit | Conventional Commits subject, no Co-Authored-By trailer naming Claude or Anthropic (in the message or a `--trailer` flag) and no "Generated with Claude Code" line | Commit denied |
-| message advice | A git commit | No reviewer pre-answers ("no X changed"); then Haiku: a body only when the cause is subtle | Commit runs; the user gets the advice |
+| message advice | A git commit | No reviewer pre-answers ("no X changed"); then Haiku, for a message with a body: only when the cause is subtle. A PR's body in the same command is not part of the message | Commit runs; the user gets the advice |
 | fresh base | Opening an MR/PR: `gh pr create`, `glab mr create`, a GitLab API POST to `merge_requests` | The source branch, as origin has it, contains the target's latest commit, fetched first; skipped when the message says not to rebase | Call denied |
 
 ### lean-docs

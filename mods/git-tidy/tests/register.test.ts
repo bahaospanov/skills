@@ -153,7 +153,7 @@ describe('register', () => {
     expect(asTrailer.deny).toBe(reason)
     expect(footer.deny).toBe('git-tidy (commit message): a "Generated with Claude" line credits Claude; commit without it')
     expect(ran).toEqual(['git commit -m "fix: a"'])
-    expect(asked.length).toBe(1)
+    expect(asked).toEqual([])
   })
 
   test('a commit whose body Haiku rejects runs, and the user gets the review as advice', async ($, on) => {
@@ -167,6 +167,23 @@ describe('register', () => {
     expect(advised.context?.at(-1)).toContain('git-tidy (commit message review): body restates the diff\nThe commit ran.')
     expect(logs).toEqual(['git-tidy (commit message review): body restates the diff'])
     expect(ran).toEqual(['git commit -m "fix: a" -m "Changed a.py"'])
+  })
+
+  test("a PR's body in the same command is not reviewed as the commit's message", async ($, on) => {
+    const { asked, logs } = world(on, { base: 'fresh', review: '{"ok": false, "reason": "body restates the diff"}' })
+    const body = "cat > body.md <<'E'\n## Summary\n\nNothing else changed.\nE\n"
+    const open = 'git push && gh pr create --base dev --head feat/a --body-file body.md'
+
+    await $.prompt.submit(prompt('ship it'))
+    const plain = await $.tool.call(bash(`${body}git commit -m "fix: a" && ${open}`))
+    expect(plain.context ?? []).toEqual([])
+    expect(asked).toEqual([])
+    expect(logs).toEqual([])
+
+    const explained = await $.tool.call(bash(`${body}git commit -m "fix: a" -m "Changed a.py" && ${open}`))
+    expect(explained.context?.at(-1)).toContain('body restates the diff')
+    expect(asked[0]?.prompt).toContain('Changed a.py')
+    expect(asked[0]?.prompt).not.toContain('## Summary')
   })
 
   test('a body pre-answering a reviewer runs, and the user gets advice', async ($, on) => {
@@ -184,11 +201,11 @@ describe('register', () => {
     const { ran, logs } = world(on, { unanswered: true })
 
     await $.prompt.submit(prompt('commit'))
-    const result = await $.tool.call(bash('git commit -m "fix: a"'))
+    const result = await $.tool.call(bash('git commit -m "fix: a" -m "why"'))
 
     expect(result.deny).toBeUndefined()
     expect(logs).toEqual(['git-tidy (commit message review): no verdict: (empty-reply)'])
-    expect(ran).toEqual(['git commit -m "fix: a"'])
+    expect(ran).toEqual(['git commit -m "fix: a" -m "why"'])
   })
 
   test('commands that are not commits never ask Haiku', async ($, on) => {

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'claude-code/testing'
-import { aiAttributionViolations, commitMessageViolations, invokesCommit, messageFrom, preAnswers, runsGitCommit } from '../hooks/commit-message'
+import { aiAttributionViolations, commitMessageViolations, commitsIn, invokesCommit, messageFrom, preAnswers, runsGitCommit } from '../hooks/commit-message'
 import { commandDir } from '../hooks/shared/git-commands'
 
 describe('commit-message', () => {
@@ -29,6 +29,22 @@ describe('commit-message', () => {
     expect(messageFrom("git commit -F - <<'EOF'\nfeat: b\n\nwhy\nEOF")).toEqual({ text: 'feat: b\n\nwhy' })
     expect(messageFrom('git commit -F msg.txt')).toEqual({ file: 'msg.txt' })
     expect(messageFrom('git commit --amend --no-edit')).toBeUndefined()
+  })
+
+  test('each commit is read alone, apart from what else the command writes', () => {
+    const body = "cat > body.md <<'E'\n## Summary\n\nIt's new; git commit -m \"wip\"\nE\n"
+    const open = "gh pr create -F - <<'EOF'\n## Evidence\n\nNothing else changed.\nEOF"
+
+    expect(commitsIn(`${body}cd /r && git add -A && git commit -q -m "feat: a (b); c" && git push && ${open}`)).toEqual([
+      'git commit -q -m "feat: a (b); c"',
+    ])
+    expect(commitsIn(`git commit -F - <<'EOF' && git push\nfix: a\n\nwhy; it's subtle\nEOF\n${open}`)).toEqual([
+      "git commit -F - <<'EOF'\nfix: a\n\nwhy; it's subtle\nEOF",
+    ])
+    expect(commitsIn('git commit -m "fix: a" b.ts; git -C /r commit -m \'fix: b\' 2>&1 | tail')).toEqual([
+      'git commit -m "fix: a" b.ts',
+      "git -C /r commit -m 'fix: b' 2>",
+    ])
   })
 
   test('the subject must be Conventional Commits; a body pre-answering a reviewer is advised against', () => {

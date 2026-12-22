@@ -1,5 +1,14 @@
 import type { EngineInterface, Register } from 'claude-code'
-import { aiAttributionViolations, commitMessageViolations, invokesCommit, messageFrom, preAnswers, runsGitCommit } from './commit-message'
+import {
+  aiAttributionViolations,
+  commitMessageViolations,
+  commitsIn,
+  hasBody,
+  invokesCommit,
+  messageFrom,
+  preAnswers,
+  runsGitCommit,
+} from './commit-message'
 import { acknowledgesStaleBase, FETCH_TIMEOUT_MS, staleBaseRefused } from './fresh-base'
 import { COMMIT_MESSAGE } from './prompts'
 import { commandDir, currentTurn, defaultBranchOf, mrOpeningOf, type MrOpening } from './shared/git-commands'
@@ -88,6 +97,15 @@ const judge = async ($: EngineInterface, review: Review, input: object): Promise
   }
 }
 
+// The message of each commit the command makes; undefined for one written in an editor or kept by --no-edit.
+const messagesOf = ($: EngineInterface, command: string): Promise<(string | undefined)[]> =>
+  Promise.all(
+    commitsIn(command).map(async (commit) => {
+      const source = messageFrom(commit)
+      return source === undefined ? undefined : 'text' in source ? source.text : await $.fs.read(source.file).catch(() => undefined)
+    }),
+  )
+
 const relayed = (advice: string) =>
   `${advice}\nThe commit ran. Tell the user this as a recommendation; amend it only if they ask. The playbook skill's COMMITS.md has the rule.`
 
@@ -109,12 +127,10 @@ export const register: Register = (on) => {
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     if (!invokesCommit(e.command) && !runsGitCommit(e.command)) return next(e)
-    const source = messageFrom(e.command)
-    const text =
-      source === undefined ? undefined : 'text' in source ? source.text : await $.fs.read(source.file).catch(() => undefined)
-    const found = [...(text ? commitMessageViolations(text) : []), ...aiAttributionViolations(e.command, text)]
+    const messages = (await messagesOf($, e.command)).filter((text) => text !== undefined)
+    const found = [...messages.flatMap(commitMessageViolations), ...aiAttributionViolations(e.command, messages.join('\n\n'))]
     if (found.length > 0) return { deny: `git-tidy (commit message): ${found.join('; ')}` }
-    const advice = text === undefined ? undefined : preAnswers(text)
+    const advice = messages.map(preAnswers).find((found) => found !== undefined)
     if (advice === undefined) return next(e)
     const result = await next(e)
     if (result.deny !== undefined) return result
@@ -124,10 +140,16 @@ export const register: Register = (on) => {
 
   on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
     if (!runsGitCommit(e.command)) return next(e)
+    const commits = commitsIn(e.command)
+    // Only a body can fail the review, and Haiku reads the commit alone: given the whole command, it judged a PR's body too.
+    const reviewed = (await messagesOf($, e.command)).flatMap((text, i) =>
+      text === undefined ? [commits[i] ?? e.command] : hasBody(text) ? [`git commit -F - <<'EOF'\n${text}\nEOF`] : [],
+    )
+    if (reviewed.length === 0) return next(e)
     const review = await judge($, COMMIT_REVIEW, {
       hook_event_name: 'PreToolUse',
       tool_name: 'Bash',
-      tool_input: { command: e.command, description: e.description },
+      tool_input: { command: reviewed.join('\n') },
       cwd: await $.session.cwd(),
     })
     if (review?.ok !== false) return next(e)
