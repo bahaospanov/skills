@@ -9,6 +9,7 @@ import {
   forbids,
   grantRefused,
   grantRequest,
+  isUsersWord,
   mergeRefused,
   namesBranch,
   noKeyword,
@@ -37,7 +38,6 @@ import { CONTINUATION_ORIGINS, CONTINUATION_PLUGINS } from './shared/continuatio
 
 // A --plugin-dir load serves it as mcp__git-gates__grant; the registered name is kept for messages.
 const GRANT_TOOL = /^mcp__(plugin_)?git-gates__grant$/
-const HUMAN_ORIGINS: readonly string[] = ['composer', 'bridge', 'sdk']
 const LOOKBACK = 30
 
 type Prompt = { text: string; human: boolean; turnId?: string | undefined }
@@ -62,7 +62,7 @@ const recentPrompts = async ($: EngineInterface, count: number): Promise<Prompt[
     .slice(-count)
 }
 
-// What the user typed in the current turn: its opening prompt plus anything typed while it ran.
+// What the user said in the current turn, typed or by a button press: its opening prompt plus anything typed while it ran.
 const typedThisTurn = async ($: EngineInterface) => {
   const turn = currentTurn(await recentPrompts($, LOOKBACK))
   return turn.length === 0 ? undefined : turn.filter((p) => p.human).map((p) => p.text)
@@ -190,7 +190,7 @@ export const register: Register = (on) => {
   on('prompt.submit', ($, e, next) => {
     if (e.origin.kind === 'plugin' && CONTINUATION_PLUGINS.includes(e.origin.name)) return next(e)
     if (CONTINUATION_ORIGINS.includes(e.origin.kind)) return next(e)
-    prompts = [...prompts, { text: e.text, human: HUMAN_ORIGINS.includes(e.origin.kind), turnId: e.turnId }].slice(-LOOKBACK)
+    prompts = [...prompts, { text: e.text, human: isUsersWord(e.origin, next.origin), turnId: e.turnId }].slice(-LOOKBACK)
     return next(e)
   })
 

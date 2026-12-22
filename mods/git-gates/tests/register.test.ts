@@ -283,6 +283,16 @@ describe('register', () => {
     expect(ran).toEqual([])
   })
 
+  test('a prompt lazy-reply sends without a press authorizes nothing', async ($, on) => {
+    const { ran } = world(on)
+
+    await $.prompt.submit(prompt('ship it', { kind: 'plugin', name: 'lazy-reply', asUser: true }))
+    const refused = await $.tool.call(bash('git commit -m "fix: a"'))
+
+    expect(refused.deny).toBeDefined()
+    expect(ran).toEqual([])
+  })
+
   test('with no tracked prompt, the transcript stands in', async ($, on) => {
     const { ran } = world(on, { messages: [{ role: 'user', text: 'ship it', toolUses: [] }] })
 

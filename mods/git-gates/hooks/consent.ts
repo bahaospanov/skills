@@ -1,4 +1,16 @@
+import type { NextOrigin, PromptOrigin } from 'claude-code'
+
 import type { Verb } from './shared/git-commands'
+
+const TYPED_ORIGINS: readonly string[] = ['composer', 'bridge', 'sdk']
+// Mods whose buttons speak for the user.
+const PRESS_PLUGINS: readonly string[] = ['lazy-reply']
+
+// The user's own words: typed, or sent by their press on such a mod's button. `raisedBy` is `next.origin`: the engine marks
+// a real press there, so the same mod sending a prompt by itself does not count.
+export const isUsersWord = (origin: PromptOrigin, raisedBy: Pick<NextOrigin, 'isByPerson'>): boolean =>
+  TYPED_ORIGINS.includes(origin.kind) ||
+  (origin.kind === 'plugin' && PRESS_PLUGINS.includes(origin.name) && raisedBy.isByPerson === true)
 
 const word = (alternatives: string) => new RegExp(String.raw`(^|[^\p{L}])(${alternatives})(?=[^\p{L}]|$)`, 'giu')
 // A Russian spelling counts in any form but the past, as "pushed" does not: "запушь" and "пуш" yes, "запушил" no.

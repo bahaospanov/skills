@@ -6,12 +6,23 @@ import {
   authorizesPush,
   forbids,
   grantRequest,
+  isUsersWord,
   namesBranch,
   protectedHit,
 } from '../hooks/consent'
 import { branchesOf, currentTurn, pushTargets, verbOf } from '../hooks/shared/git-commands'
 
 describe('consent', () => {
+  test("a press on a lazy-reply button is the user's word; a prompt a mod sends by itself, or another mod's press, is not", () => {
+    const press = { isByPerson: true } as const
+    const byItself = {}
+
+    expect(isUsersWord({ kind: 'composer' }, {})).toBe(true)
+    expect(isUsersWord({ kind: 'plugin', name: 'lazy-reply', asUser: true }, press)).toBe(true)
+    expect(isUsersWord({ kind: 'plugin', name: 'lazy-reply', asUser: true }, byItself)).toBe(false)
+    expect(isUsersWord({ kind: 'plugin', name: 'other', asUser: true }, press)).toBe(false)
+  })
+
   test('prompts typed over a running turn join the prompt that opened it; an idle prompt stands alone', () => {
     type Typed = { text: string; turnId?: string }
     const release: Typed = { text: 'update the skill and release' }
