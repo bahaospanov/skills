@@ -1,5 +1,11 @@
 # bahaospanov
 
+## 2.2.0
+
+### Minor Changes
+
+- 9c6a05a: - **bahaospanov-skills**: mr shows a change to how an output looks, where no screen of the app shows it, as a figure above the test runs: a real input run through the base and the branch, the same area of each side by side, framed, captioned and headed by what was wrong and what it cost. ANNOTATING.md gains the ImageMagick recipe.
+
 ## 2.1.1
 
 ### Patch Changes
