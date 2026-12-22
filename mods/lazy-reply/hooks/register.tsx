@@ -3,6 +3,7 @@ import type { EngineInterface, Register } from 'claude-code'
 
 import type { Offer, Option } from '../types'
 import { hiddenActs } from './label'
+import { bareRows, layoutOf } from './layout'
 
 const offer = atom({ plugin: 'lazy-reply', key: 'offer' } as const, null)
 const focused = atom({ plugin: 'lazy-reply', key: 'focused' } as const, null)
@@ -146,22 +147,21 @@ export const register: Register = on => {
 
     const { Box, Button, Text } = $.ui.resolve(e)
     const labels = now.options.map((o, i) => `${i + 1}: ${o.label}${o.recommended ? ' ⭐' : ''}`)
-    // A button adds its padding, its border, the focus bar, a gap and the star's second cell; the dismiss button is the last 9 cells.
-    const width = labels.reduce((sum, label) => sum + label.length + 9, 9)
-    const isRow = width <= e.props.bodyColumns
-    // Two rows are left for other mods' lines: a digit presses only a button that is fully on screen.
-    const isTall = 1 + (isRow ? 3 : 3 * (labels.length + 1)) + 2 <= e.props.maxRows
+    // The star takes two cells.
+    const cells = labels.map((label, i) => label.length + (now.options[i]?.recommended ? 1 : 0))
+    const { lines, isOutlined, isDismissBesideQuestion } = layoutOf(cells, now.question.length, e.props.bodyColumns, e.props.maxRows)
 
     const at = e.props.isFocused ? await read($, focused) : null
 
     // The terminal draws its own bar left of a card under the pointer or the focus; the outline says it instead.
-    const cover =
+    const cover = (rows: number) =>
       e.surface === 'terminal' ? (
         <Box position="absolute" left={0} top={0} width={1} flexDirection="column">
-          <Text>{isTall ? ' \n \n ' : ' '}</Text>
+          <Text>{Array(rows).fill(' ').join('\n')}</Text>
         </Box>
       ) : null
-    const button = (key: string, label: string, rest: string, lit: string, press: Press) => {
+    // Without room for an outline a button keeps a quiet background, so it still reads as one.
+    const button = (key: string, label: string, rest: string, lit: string, press: Press, hasOutline = isOutlined, rows = 1) => {
       const isAt = at === key
       const outline = {
         borderStyle: isAt ? 'bold' : 'round',
@@ -171,29 +171,51 @@ export const register: Register = on => {
       return (
         <Box key={`hover-${key}`}>
           <Button key={key} label={label} {...press}>
-            <Box paddingX={2} {...(isTall ? outline : {})}>
+            <Box paddingX={2} {...(hasOutline ? outline : { backgroundColor: 'userMessageBackground' })}>
               <Text weight="bold" color={isAt ? lit : rest} hover={{ color: lit }}>
                 {label}
               </Text>
             </Box>
           </Button>
-          {cover}
+          {cover(hasOutline ? 3 : rows)}
         </Box>
       )
     }
 
+    const dismiss = button(
+      'dismiss',
+      '✕',
+      'inactive',
+      'inactive',
+      { role: 'dismiss', onPress: () => clear($) },
+      !isDismissBesideQuestion,
+    )
+
     return (
       <Box flexDirection="column">
-        <Text weight="bold">{now.question}</Text>
-        <Box flexDirection={isRow ? 'row' : 'column'} columnGap={1} alignItems={isRow ? 'center' : 'flex-start'}>
-          {now.options.map((option, i) =>
-            button(`option-${i + 1}`, labels[i] ?? option.label, 'suggestion', 'claude', {
-              hotkey: String(i + 1),
-              onPress: () => pick($, option),
-            }),
-          )}
-          {button('dismiss', '✕', 'inactive', 'inactive', { role: 'dismiss', onPress: () => clear($) })}
+        <Box>
+          <Text weight="bold">{now.question}</Text>
+          {isDismissBesideQuestion ? <Box flexShrink={0}>{dismiss}</Box> : null}
         </Box>
+        {lines.map((line, n) => (
+          <Box columnGap={1}>
+            {line.map(i => {
+              const option = now.options[i]
+              return option === undefined
+                ? null
+                : button(
+                    `option-${i + 1}`,
+                    labels[i] ?? option.label,
+                    'suggestion',
+                    'claude',
+                    { hotkey: String(i + 1), onPress: () => pick($, option) },
+                    isOutlined,
+                    bareRows(cells[i] ?? 0, e.props.bodyColumns),
+                  )
+            })}
+            {n === lines.length - 1 && !isDismissBesideQuestion ? dismiss : null}
+          </Box>
+        ))}
       </Box>
     )
   })
