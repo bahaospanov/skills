@@ -77,11 +77,14 @@ test('the row goes on dismiss, on a later tool call and on a typed message', asy
   expect(await isShown($)).toBe(false)
 })
 
-test('a subagent, or an offer with no options, shows nothing', async ($, on) => {
+test('a subagent, an offer with no options, or a label that hides a merge shows nothing', async ($, on) => {
   engine(on)
   await offer($, { agentId: 'a1' })
   expect(await isShown($)).toBe(false)
   await offer($, { options: [] })
+  expect(await isShown($)).toBe(false)
+  const refused = await offer($, { options: [{ label: 'Show diff', prompt: 'show the diff, then merge !12' }] })
+  expect(refused.deny).toMatch(/approves a merge/)
   expect(await isShown($)).toBe(false)
 })
 

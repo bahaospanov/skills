@@ -2,6 +2,7 @@ import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register } from 'claude-code'
 
 import type { Offer, Option } from '../types'
+import { hiddenActs } from './label'
 
 const offer = atom({ plugin: 'lazy-reply', key: 'offer' } as const, null)
 const focused = atom({ plugin: 'lazy-reply', key: 'focused' } as const, null)
@@ -33,6 +34,9 @@ const parse = (input: { question?: unknown; options?: unknown }): Offer | string
     const prompt = text(item?.prompt, MAX_PROMPT)
     if (label === undefined || prompt === undefined)
       return `each option needs a label (1-${MAX_LABEL} characters) and a prompt (1-${MAX_PROMPT})`
+    const hidden = hiddenActs(label, prompt)
+    if (hidden.length > 0)
+      return `the message of "${label}" approves a ${hidden.join(' and a ')} its label does not name; the person sees only the label, so name it there`
     options.push(item.recommended === true ? { label, prompt, recommended: true } : { label, prompt })
   }
   if (options.filter(o => o.recommended).length > 1) return 'only one option can be recommended'
@@ -70,7 +74,7 @@ export const register: Register = on => {
             items: {
               type: 'object',
               properties: {
-                label: { type: 'string', description: `The button, 1-4 words, at most ${MAX_LABEL} characters: "Merge"` },
+                label: { type: 'string', description: `The button, 1-4 words, at most ${MAX_LABEL} characters: "Merge". It names every commit, push, merge, release or PR its prompt approves` },
                 prompt: {
                   type: 'string',
                   description:
