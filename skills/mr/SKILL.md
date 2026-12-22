@@ -176,7 +176,7 @@ Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier: work that changes what a screen shows carries them, taken and marked as [Screenshots](#screenshots) says.
 A change that lives in motion, such as a gesture, an animation or a new kind of modal, shows a GIF of it running, before and after.
-Figures are S-tier too: work that changes how something it produces looks, where no screen of the app shows it (a document, an image, an email, a chart), carries before and after pictures of that output above its test runs, made as [Figures](#figures) says.
+A **figure** is for what screenshots and test runs leave untold: how something the work produces now looks (a document, an image, an email, a chart), when the reviewer would still have to imagine the difference. It goes above the test runs, made as [Figures](#figures) says. Where a screenshot, a test or a line of text already tells it, that is enough.
 A screenshot, GIF or video of the bug that the user handed over opens the Evidence, as [Reported](#reported) says.
 
 Execution-based evidence is A-tier: test results, console output. Show the exact test that now fails and passes, using pseudocode.
@@ -219,7 +219,7 @@ Done when each mark sits on a change, every change the page shows has one, every
 
 ## Figures
 
-A test proves that an output changed; a **figure** shows the reviewer what the person or program receiving it gets. One figure per kind of output the change affects:
+A test proves that an output changed; a figure shows the reviewer what the person or program receiving it gets. One figure per difference the rest of the Evidence leaves to imagine:
 
 1. Take a real input, one the project's users would have, prepared the way production prepares it.
 2. Run it through the code twice, on a worktree at `origin/<base>` and on the branch, with the same settings and environment, so the code is the only difference.
@@ -231,7 +231,7 @@ Show the output as it is, and, where that doesn't tell what its receiver meets, 
 
 [ANNOTATING.md](ANNOTATING.md#a-figure) cuts, measures and lays out a figure with ImageMagick. Figures go up, and later into the issue's How to test, as the shots do ([Screenshots](#screenshots)).
 
-Done when every kind of output the change affects has its figure, and each one tells the change to someone who reads only it.
+Done when the Evidence leaves no difference to imagine, and each figure tells its own to someone who reads only it.
 
 ## Reported
 
