@@ -67,8 +67,9 @@ the report reaches Claude with your next message and is acted on when you ask.
 ### git-gates
 
 Pushing is a deploy, so the agent needs the user's word in the current turn: the
-prompt that opened it or one typed while it ran. If a consent check itself fails,
-the call is blocked.
+prompt that opened it or one typed while it ran. A press on a lazy-reply button
+counts as typing its message; a message any mod sends by itself does not. If a
+consent check itself fails, the call is blocked.
 
 | Check | Runs on | Needs | Then |
 | --- | --- | --- | --- |
@@ -173,7 +174,7 @@ MR !12 is green
 
 Click one, or press its number while the input is empty. ⭐ marks the answer Claude recommends, if it recommends one.
 
-A press sends the answer at once, as a message from you. git-gates counts only messages you typed, so with it installed a commit, push or merge still needs a typed word.
+A press sends the answer at once, as a message from you, and git-gates counts it as your word.
 
 The buttons go once you press one, press ✕ or send a message, or when Claude does more work. Claude offers them through the `offer` tool (`mcp__lazy-reply__offer`), told by the system prompt to call it only when the next step is definite; a subagent can't. In a short terminal the outlines are dropped so every button stays on screen.
 
