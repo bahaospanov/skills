@@ -67,3 +67,58 @@ unset ANNOTATE_BAND; draw_row
 ANNOTATE_BAND=$(tallest_band before.png:1560 typed.png:1610 saved.png:1652) draw_row
 level_row before.png typed.png saved.png
 ```
+
+## A figure
+
+`panel` cuts one area, `differs` measures two whole outputs against each other, `figure_row` sets panels side by side, and `figure` stacks the rows under the title and note:
+
+```zsh
+# panel <out> <picture> <crop WxH+X+Y> <zoom %> [magick option]…
+panel() { local out=$1 in=$2 crop=$3 zoom=$4; shift 4; magick $in "$@" -crop $crop +repage -filter point -resize $zoom $out; }
+# differs <picture> <picture> [magick option]…: the share of pixels, 0 to 1, that differ by more than 1%
+differs() {
+  local a=$1 b=$2; shift 2
+  magick \( $a "$@" \) \( $b "$@" \) -metric AE -fuzz 1% -compare -format '%[distortion]\n' info:
+}
+# figure_row <out> <row title> <"reference|before|after:caption:panel.png">…
+figure_row() {
+  local out=$1 title=$2 cell side caption color frame cells=(); shift 2
+  local bold=${ANNOTATE_BOLD:-/System/Library/Fonts/Supplemental/Arial Bold.ttf}
+  for cell in "$@"; do
+    side=${cell%%:*} caption=${${cell#*:}%:*} color='#1c1c1e' frame=white
+    [[ $side == before ]] && color='#e5484d' frame=$color
+    [[ $side == after ]] && color='#0a84ff' frame=$color
+    cells+=(\( \( -background white -fill $color -font $bold -pointsize 26 label:$caption -bordercolor white -border 0x8 \)
+               \( ${cell##*:} -bordercolor $frame -border 6 \) -gravity West -append -bordercolor white -border 7x0 \))
+  done
+  magick \( -background white -fill '#1c1c1e' -font $bold -pointsize 28 label:$title -bordercolor white -border 7x10 \) \
+         \( $cells -gravity North +append \) -gravity West -append +repage $out
+}
+# figure <out> <title> <note> <row.png>…
+figure() {
+  local out=$1 title=$2 note=$3 width=0 row w; shift 3
+  local font=${ANNOTATE_FONT:-/System/Library/Fonts/Supplemental/Arial Unicode.ttf}
+  local bold=${ANNOTATE_BOLD:-/System/Library/Fonts/Supplemental/Arial Bold.ttf}
+  for row in "$@"; do w=$(magick identify -format %w $row); (( w > width )) && width=$w; done
+  magick -background white \( -fill '#1c1c1e' -font $bold -pointsize 36 -size $((width - 14))x caption:$title \) \
+         \( -fill '#3a3a3c' -font $font -pointsize 26 -size $((width - 14))x caption:$note \) \
+         -bordercolor white -border 7x6 "$@" -gravity West -append -border 24 +repage $out
+}
+```
+
+- An output that is no picture, or that ImageMagick can't read, is rendered to a PNG first, both sides by the same tool: its usual viewer, or the project's own.
+- A reader may convert what it opens (transparency, colour profile, rotation, bit depth) and so hide the change or invent one. When the figure or its number disagrees with the test, read the output with the project's own library and write the panels from that. Options passed to `panel` and `differs` apply as the picture opens, such as `-auto-orient` for a photo stored sideways.
+- Panels about 560 px wide read well three across, 860 px two across.
+
+A row of two, from an invoice whose long item names ran into the price:
+
+```zsh
+crop=430x200+60+320
+panel before-cut.png before.png $crop 200%
+panel after-cut.png after.png $crop 200%
+figure_row page.png "The item table, page 1 (at 2x)" \
+  "before:BEFORE · main:before-cut.png" "after:AFTER · this branch:after-cut.png"
+figure figure.png "Invoice PDF · an order of 12 items" \
+  "A long item name prints over its price, so the customer can't read what they paid. It happens on 4 of the 12 lines; on this branch on none." \
+  page.png
+```
