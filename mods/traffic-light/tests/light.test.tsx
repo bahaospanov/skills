@@ -7,6 +7,7 @@ const BAND = {
   component: 'AbovePrompt',
   props: {
     hasSurvey: false,
+    isCollapsed: false,
     isWorking: false,
     maxRows: 10,
     bodyColumns: 80,
@@ -233,7 +234,20 @@ async function start($: Engine, on: On, world: Partial<World>) {
   })
   on('tool.call', () => ({ result: {}, text: full.printed }))
   on('agent.list', () => ({
-    value: full.agents.map((status, i) => ({ id: `a${i}`, description: 'a subtask', type: 'fork', status })),
+    value: full.agents.map((status, i) => ({
+      id: `a${i}`,
+      description: 'a subtask',
+      type: 'fork',
+      status,
+      kind: 'local_agent' as const,
+      taskStatus: 'running' as const,
+      label: 'a subtask',
+      startTime: 0,
+      cwd: '/',
+      tokenCount: 0,
+      tokenSamples: [],
+      hasRow: true,
+    })),
   }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('prompt.submit', (_, e) => ({ text: e.text }))
