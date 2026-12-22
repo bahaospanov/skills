@@ -174,7 +174,7 @@ MR !12 is green
 
 Click one, or press its number while the input is empty. ⭐ marks the answer Claude recommends, if it recommends one.
 
-A press sends the answer at once, as a message from you, and git-gates counts it as your word.
+A press sends the answer at once, as a message from you, and git-gates counts it as your word. You see only the button, so an offer is refused when a message approves a commit, push, merge, release or PR its button doesn't name.
 
 The buttons go once you press one, press ✕ or send a message, or when Claude does more work. Claude offers them through the `offer` tool (`mcp__lazy-reply__offer`), told by the system prompt to call it only when the next step is definite; a subagent can't. In a short terminal the outlines are dropped so every button stays on screen.
 
