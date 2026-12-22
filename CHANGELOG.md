@@ -1,5 +1,11 @@
 # bahaospanov
 
+## 2.2.1
+
+### Patch Changes
+
+- f0e28f5: - **bahaospanov-skills**: mr makes a figure only where screenshots, test runs or a line of text leave the reviewer to imagine how an output now looks. Before, every change to an output's look asked for one, and a change on a screen never got one, even when its screenshot didn't show the difference.
+
 ## 2.2.0
 
 ### Minor Changes
