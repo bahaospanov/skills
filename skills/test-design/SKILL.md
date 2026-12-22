@@ -1,6 +1,6 @@
 ---
 name: test-design
-description: How a test earns its place — a business rule told as one story through one seam, interaction checked by worked example, nothing too thin or too tangled to keep. Use when writing, changing or reviewing tests.
+description: How a test earns its place — a business rule told as one story through one seam, interaction checked by worked example, nothing too thin or too tangled to keep. Use when writing, changing or reviewing tests, or when one times out or fails at random.
 ---
 
 # Test design
@@ -63,7 +63,8 @@ gestures and motion a worked example.
   production; code a kept story still reaches stays.
 
 The bar is a story per rule, not a coverage number: a coverage floor pushes
-toward the thin tests this skill cuts. A bug put in by hand that no story
+toward the thin tests this skill cuts, and a cut that keeps the tests covering
+the most ground keeps the tangled ones. A bug put in by hand that no story
 catches asks for a new story only when it breaks a rule no story tells.
 
 ## The story
@@ -83,8 +84,9 @@ test('a member who cancels keeps access until the paid period ends', async () =>
 - **Name**: the rule the story proves, said the way a person would say it, in
   the project's domain words, reading alone in a failure report: "a member who
   cancels keeps access until the paid period ends". A name that strings the
-  steps or every check together with _and_ and _but_ is a transcript of the
-  code: name what holds. The group around it (`describe`, class, file) names
+  steps or every check together with _and_, _but_, commas or arrows is a
+  transcript of the code: name what holds, and where no one sentence does, the
+  test is several stories. The group around it (`describe`, class, file) names
   the seam. Why the test exists — the bug, the issue — belongs to the commit.
 - **Given**: state built the way production builds it, through the story's own
   seam — an API story's earlier requests, delivered webhooks and run jobs; a
@@ -190,11 +192,14 @@ A tangled test cannot be retold after one read:
 - a mock or patch of our own code — a private function, our own client's
   wrapper — or an assertion on which internal function ran with what and how
   often: the seam is in the wrong place;
-- assertions on fields no caller sees.
+- assertions on fields no caller sees;
+- a story of our own code near its time limit ([Slow stories](#slow-stories)).
 
-Amend a tangled test you touch: one test per story, setup moved into a factory
-named for the state (`paidMember`, `draftOrder`), connections and cleanup into
-a fixture that owns them, the check moved to the seam's own read. A story that needs our own code mocked to be told means the
+Amend a tangled test you touch: one test per story, moved down to the seam that
+decides it (parts split in place each pay for the same sign-ins again), setup
+moved into a factory named for the state (`paidMember`, `draftOrder`),
+connections and cleanup into a fixture that owns them, the check moved to the
+seam's own read. A story that needs our own code mocked to be told means the
 unit has no real seam: raise it as a design issue.
 
 ## Told twice
@@ -255,12 +260,23 @@ route or file can repeat.
 
 ## Slow stories
 
-An outside tool our code runs on the machine — a converter, an image
-processor — and a second process of our own are driven for real, in a slow
-cohort every CI run includes. Through the Client seam: one story per job we
-hand the tool, plus how our wrapper reports it failing. Each process boundary
-gets one end-to-end flow. A slow path runs once in the suite: a caller above it
-tells only its own rules.
+Slow is the smell of **tangled**. A story of our own code that hits its time
+limit, or takes half of it in the pipeline, most often spends the time on
+sign-ins and requests its rule doesn't need, or on several rules in one test:
+cut it to its story ([Too tangled](#too-tangled)). The limit stays at the
+runner's default, for the suite and for each test: a raised one keeps this test
+and lets the next one in.
+
+A different test timing out on each run says the machine is short too: more
+workers than cores, a slow reset before each test. Fix that at its source, then
+time the suite again: the tests still at half the limit are cut as above.
+
+The slow cohort is only for what is slow by nature: an outside tool our code
+runs on the machine — a converter, an image processor — and a second process of
+our own, both driven for real and included in every CI run. Through the Client
+seam: one story per job we hand the tool, plus how our wrapper reports it
+failing. Each process boundary gets one end-to-end flow. A slow path runs once
+in the suite: a caller above it tells only its own rules.
 
 ## Out of scope
 
@@ -288,7 +304,8 @@ session — is a module, not infrastructure.
 
 Give every test in the change a verdict: the story it tells and its seam, the
 example it works, the invariant it guards, or thin, tangled, told twice or out
-of scope with the fix. Done when no test is left without one.
+of scope with the fix. A raised time limit brings every test that needed it
+into the change. Done when no test is left without one.
 
 ## Running
 
