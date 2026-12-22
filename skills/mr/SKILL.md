@@ -176,6 +176,7 @@ Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier: work that changes what a screen shows carries them, taken and marked as [Screenshots](#screenshots) says.
 A change that lives in motion, such as a gesture, an animation or a new kind of modal, shows a GIF of it running, before and after.
+Figures are S-tier too: work that changes how something it produces looks, where no screen of the app shows it (a document, an image, an email, a chart), carries before and after pictures of that output above its test runs, made as [Figures](#figures) says.
 A screenshot, GIF or video of the bug that the user handed over opens the Evidence, as [Reported](#reported) says.
 
 Execution-based evidence is A-tier: test results, console output. Show the exact test that now fails and passes, using pseudocode.
@@ -215,6 +216,22 @@ Every shot marks and explains what changed, so the reviewer reads it at a glance
 [ANNOTATING.md](ANNOTATING.md) does all of it in one ImageMagick call per shot, and levels a storyboard's frames.
 
 Done when each mark sits on a change, every change the page shows has one, every state of each flow has its frame, and the notes tell the change to someone who reads nothing else.
+
+## Figures
+
+A test proves that an output changed; a **figure** shows the reviewer what the person or program receiving it gets. One figure per kind of output the change affects:
+
+1. Take a real input, one the project's users would have, prepared the way production prepares it.
+2. Run it through the code twice, on a worktree at `origin/<base>` and on the branch, with the same settings and environment, so the code is the only difference.
+3. Cut the same area from both outputs, where the change shows, enlarged until it reads at a glance.
+4. Lay them side by side, the before framed in red and the after in blue, each captioned with its side and where it ran (`BEFORE · main`, `AFTER · this branch`). Where the output should match something, such as its input or a design, that goes first, unframed.
+5. Head the figure with what the output is and which input made it, then a sentence or two: what is wrong on the before, what that costs whoever receives it, and, where the change can be measured, the same number for both sides, taken over the whole output.
+
+Show the output as it is, and, where that doesn't tell what its receiver meets, a second row with the same area in use. A row whose sides look alike at a glance is left out.
+
+[ANNOTATING.md](ANNOTATING.md#a-figure) cuts, measures and lays out a figure with ImageMagick. Figures go up, and later into the issue's How to test, as the shots do ([Screenshots](#screenshots)).
+
+Done when every kind of output the change affects has its figure, and each one tells the change to someone who reads only it.
 
 ## Reported
 
