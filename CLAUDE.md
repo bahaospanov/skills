@@ -5,6 +5,10 @@ Two kinds of plugin share this repo and its marketplace (`.claude-plugin/marketp
 - **mods**: a folder each under `mods/` (`mods/git-gates/`, …) with its own `.claude-plugin/plugin.json`. Building and checking them: README, "Develop" and "Check".
 - **skills**: `skills/<name>/`, shipped together as one plugin, `bahaospanov-skills`, whose manifest is the root `.claude-plugin/plugin.json`.
 
+## General rules
+
+What ships here runs in any project. The case that prompts a change is only its reference: write the principle it shows, keep the case's names, formats and numbers in the PR, and take examples from another domain. Done when someone who never saw the case can apply the rule to theirs.
+
 ## Mods
 
 - Adding, changing or removing a mod's rule: [STORY.md](STORY.md) holds the tests it passes first and the ledger row it updates.
