@@ -187,7 +187,7 @@ While anything runs in the background, a row above the prompt names it, oldest f
 ⏳ 2 running · Build the docs site 12m · Review the parser 40s · wakes 14:30
 ```
 
-It shows background commands, those moved there at their timeout included, subagents, workflows, monitors and the next scheduled wakeup. A command Claude waits for in its turn isn't shown: the transcript has it. A job on another machine shows only while a local command waits for it.
+It shows background commands, those moved there at their timeout included, subagents, workflows, monitors and the next scheduled wakeup. A command Claude waits for in its turn isn't shown: the transcript has it. A job on another machine shows only while a local command waits for it. While [traffic-light](#traffic-light) waits on a PR, an MR or its pipeline, a command watching the same one is left out, since the light already says it.
 
 An entry goes when its work ends. Every finished turn rebuilds the row from Claude Code's own list. In between, every five seconds, `lsof` tells whether a command still holds its output file open, a subagent's status is read, and a monitor goes at its deadline. A workflow you stop by hand, or a command where `lsof` is missing, can stay until the next turn ends.
 

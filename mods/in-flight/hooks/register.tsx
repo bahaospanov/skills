@@ -4,11 +4,14 @@ import { atom, read, update } from 'claude-code'
 import type { AgentStatus, EngineInterface, Register, Timer } from 'claude-code'
 
 import type { Item } from '../types'
+import { forgeWait, isSameWait } from './forge'
 import { fireTime, lineOf } from './line'
 
 const items = atom({ plugin: 'in-flight', key: 'items' } as const, [])
 const wakeups = atom({ plugin: 'in-flight', key: 'wakeups' } as const, [])
 const clock = atom({ plugin: 'in-flight', key: 'clock' } as const, 0)
+const light = atom({ plugin: 'traffic-light', key: 'light' } as const, null)
+const tracked = atom({ plugin: 'traffic-light', key: 'pr' } as const, null)
 
 const POLL_MS = 5000
 // A wakeup that is due starts a turn, whose end lists the wakeups anew; an interrupted turn doesn't.
@@ -19,6 +22,11 @@ let ticking: Timer | undefined
 let checking = false
 
 const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim()
+
+const forgeOf = (command: string | undefined) => {
+  const forge = command === undefined ? undefined : forgeWait(command)
+  return forge === undefined ? {} : { forge }
+}
 
 async function add($: EngineInterface, item: Item) {
   const now = await $.clock.now()
@@ -103,6 +111,7 @@ export const register: Register = on => {
           type: 'shell',
           label: oneLine(e.description ?? e.command),
           startedAt,
+          ...forgeOf(e.command),
           ...(ran.result.backgroundOutputPath === undefined ? {} : { output: ran.result.backgroundOutputPath }),
         })
     } catch {}
@@ -119,6 +128,7 @@ export const register: Register = on => {
           type: 'monitor',
           label: oneLine(e.description),
           startedAt,
+          ...forgeOf(e.command),
           ...(ran.result.timeoutMs > 0 ? { endsBy: startedAt + ran.result.timeoutMs } : {}),
         })
     } catch {}
@@ -175,6 +185,7 @@ export const register: Register = on => {
                   type: task.type,
                   label: oneLine(task.description || task.command || task.name || task.type),
                   startedAt: now,
+                  ...forgeOf(task.command),
                 },
             ),
         )
@@ -194,7 +205,11 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    const running = await read($, items)
+    const isLightWaiting = (await read($, light))?.color === 'yellow'
+    const url = await read($, tracked)
+    const running = (await read($, items)).filter(
+      ({ forge }) => !(isLightWaiting && forge !== undefined && isSameWait(forge, url)),
+    )
     const waking = await read($, wakeups)
     if (e.props.hasSurvey || (running.length === 0 && waking.length === 0)) return next(e)
     const { Box, Text } = $.ui.resolve(e)
