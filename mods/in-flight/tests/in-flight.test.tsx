@@ -2,6 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { Engine } from 'claude-code/testing'
 import type { AgentStatus, On } from 'claude-code'
 
+import { forgeWait, isSameWait } from '../hooks/forge'
 import { elapsed, fireTime, lineOf } from '../hooks/line'
 
 const BAND = {
@@ -137,6 +138,45 @@ test('a wakeup shows its time, and goes once it is overdue', async ($, on) => {
   expect(await row($)).toBe('⏰ wakes 09:30')
   await world.clock.advance(32 * MINUTE)
   expect(await row($)).toBeUndefined()
+})
+
+test("a wait the traffic light shows is left out, another PR's or an unlit one stays", async ($, on) => {
+  const world = start(on)
+  const lamp = { color: 'yellow' as 'yellow' | 'green' }
+  on('state.get', { plugin: 'traffic-light', key: 'light' }, () => ({
+    value: { value: { color: lamp.color, reason: '#7 open' }, version: 1 },
+  }))
+  on('state.get', { plugin: 'traffic-light', key: 'pr' }, () => ({
+    value: { value: 'https://github.com/o/r/pull/7', version: 1 },
+  }))
+  const command = (id: string, description: string, text: string) => ({ ...shell(id, description), command: text })
+  await stop($, [
+    command('b1', 'Wait for the checks', 'gh pr checks 7 --watch'),
+    command('b2', 'Wait for the other PR', 'gh pr checks 8 --watch'),
+    command('b3', 'Build the site', 'make all'),
+  ])
+  expect(await row($)).toBe('⏳ 2 running · Wait for the other PR 0s · Build the site 0s')
+
+  lamp.color = 'green'
+  expect(await row($)).toBe('⏳ 3 running · Wait for the checks 0s · Wait for the other PR 0s · Build the site 0s')
+})
+
+test('only a command that watches or polls the forge is a forge wait', () => {
+  const polling = 'until s=$(glab api projects/9/pipelines/12 | jq -r .status) && [ "$s" = success ]; do sleep 30; done'
+  expect(forgeWait(polling)).toEqual({})
+  expect(forgeWait('gh run watch 501 -R o/r --exit-status > run.log')).toEqual({ repo: 'o/r' })
+  expect(forgeWait('while sleep 20; do curl -s "$API/projects/9/merge_requests/14"; done')).toEqual({ change: '14' })
+  expect(forgeWait('gh pr view 7')).toBeUndefined()
+  expect(forgeWait('sleep 600; make deploy')).toBeUndefined()
+
+  const url = 'https://github.com/o/r/pull/7'
+  expect([{}, { repo: 'O/R' }, { change: '7' }, { change: '17' }, { repo: 'o/other' }].map(one => isSameWait(one, url))).toEqual([
+    true,
+    true,
+    true,
+    false,
+    false,
+  ])
 })
 
 test('a narrow band keeps the oldest and counts the rest', () => {
