@@ -1,0 +1,9 @@
+{
+  "name": "in-flight",
+  "version": "2.2.1",
+  "description": "A row above the prompt names what still runs in the background and for how long: commands, subagents, workflows, monitors, and the next wakeup. It goes when they end.",
+  "author": {
+    "name": "Bakhtiyar Ospanov"
+  },
+  "types": "./types/index.d.ts"
+}

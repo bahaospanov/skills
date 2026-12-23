@@ -58,6 +58,7 @@ One mod per purpose. Why each one and each of its rules exists: [STORY.md](STORY
 | [lean-tests](#lean-tests) | Tests worth keeping |
 | [traffic-light](#traffic-light) | The band says whether the session's work is done, and closes a finished Herdr subtask |
 | [lazy-reply](#lazy-reply) | Answer Claude with a press instead of typing |
+| [in-flight](#in-flight) | What still runs in the background, by name |
 
 Haiku reviews are gated in code first, so a call that cannot fail the review
 costs no model call. End-of-turn checks read the git diff of repos the turn
@@ -177,6 +178,18 @@ Click one, or press its number while the input is empty. ⭐ marks the answer Cl
 A press sends the answer at once, as a message from you, and git-gates counts it as your word. You see only the button, so an offer is refused when a message approves a commit, push, merge, release or PR its button doesn't name.
 
 The buttons go once you press one, press ✕ or send a message, or when Claude does more work. Claude offers them through the `offer` tool (`mcp__lazy-reply__offer`), told by the system prompt to call it only when the next step is definite; a subagent can't. In a narrow terminal the buttons take several lines and ✕ moves beside the question; in a short one a quiet background stands in for the outlines, so every button stays on screen.
+
+### in-flight
+
+While anything runs in the background, a row above the prompt names it, oldest first, with how long it has run:
+
+```
+⏳ 2 running · Build the docs site 12m · Review the parser 40s · wakes 14:30
+```
+
+It shows background commands, those moved there at their timeout included, subagents, workflows, monitors and the next scheduled wakeup. A command Claude waits for in its turn isn't shown: the transcript has it. A job on another machine shows only while a local command waits for it.
+
+An entry goes when its work ends. Every finished turn rebuilds the row from Claude Code's own list. In between, every five seconds, `lsof` tells whether a command still holds its output file open, a subagent's status is read, and a monitor goes at its deadline. A workflow you stop by hand, or a command where `lsof` is missing, can stay until the next turn ends.
 
 ## Install mods
 
