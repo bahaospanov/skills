@@ -47,6 +47,11 @@
       "source": "./mods/lazy-reply"
     },
     {
+      "name": "in-flight",
+      "description": "A row above the prompt names what still runs in the background and for how long: commands, subagents, workflows, monitors, and the next wakeup. It goes when they end.",
+      "source": "./mods/in-flight"
+    },
+    {
       "name": "bahaospanov-skills",
       "description": "Every skill in this repo's skills/ folder: Bakhtiyar Ospanov's, and Matt Pocock's engineering and productivity skills in skills/mattpocock/, minus the ones his replace.",
       "source": "./"
