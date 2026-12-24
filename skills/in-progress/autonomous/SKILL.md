@@ -44,7 +44,7 @@ A refusal here is a systemic block: step 5.
 
 ### 3. Subtasks
 
-One brief file per subtask. It holds the task, the charter's path, the finish line (staged green, never a commit), what runs beside it and may touch the same files, and the report's path. Size a task to finish inside one context; split a larger one before it starts.
+One brief file per subtask. It holds the task, the charter's path, the finish line (staged green, never a commit), what runs beside it and may touch the same files, the report's path, and the sentence "the parent watches the report file", which the playbook's subtask hand-back reads. Size a task to finish inside one context; split a larger one before it starts.
 
 ```sh
 scripts/agent.sh start <name> <brief file> [model]   # opens a tab, starts the agent, confirms it took the prompt
