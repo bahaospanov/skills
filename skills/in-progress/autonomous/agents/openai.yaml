@@ -1,0 +1,3 @@
+interface:
+  display_name: "Autonomous"
+  short_description: "Run a list of tasks to the end without the user, as a coordinator of subtasks"
