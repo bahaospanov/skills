@@ -24,7 +24,7 @@ A branch is removed only once it has merged, into the base or through an MR nami
 A subtask is an agent that another agent, its parent, started in a Herdr pane (`HERDR_ENV=1`) with a brief. The brief names the parent; else `herdr agent list` shows it. After step 3, the subtask hands back and closes:
 
 1. Write a report beside the brief, or in the temp dir when the brief came inline; never in the worktree, which cleanup removes. It holds the status (merged, pipeline result, what was removed, what is left for the parent or the user, the subtasks it started that still run and now report to the parent) and the path of the subtask's transcript, where the parent or the user looks up anything the report leaves out. Claude Code keeps it at `~/.claude/projects/<project>/<session-id>.jsonl`; `herdr agent get "$HERDR_PANE_ID"` gives the id under `agent_session`.
-2. Send the parent one line pointing at the report. A parent in `blocked` takes typed text as its answer, so wait that out first with `herdr agent wait <parent> --until idle --until done`.
+2. Send the parent one line pointing at the report. When the brief says the parent watches the report file, the file is the hand-back and this step is skipped: a line typed into the parent's pane becomes its latest message, the one its gates read as the user's word. A parent in `blocked` takes typed text as its answer, so wait that out first with `herdr agent wait <parent> --until idle --until done`.
 
    ```sh
    herdr agent prompt <parent> "<own name>: <status>. Report: <path>"
@@ -42,4 +42,4 @@ A subtask is an agent that another agent, its parent, started in a Herdr pane (`
    P="$HERDR_PANE_ID" nohup sh -c 'sleep 60; herdr pane close "$P"' >/dev/null 2>&1 &
    ```
 
-Done when `herdr agent read` shows the line in the parent and the handover in every live subtask it started, and the close is scheduled.
+Done when `herdr agent read` shows the line in the parent, or the report is written for a parent that watches it, and the handover in every live subtask it started, and the close is scheduled.
