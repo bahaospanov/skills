@@ -20,6 +20,9 @@ import {
   pushRefused,
   pushUndetermined,
   rebasePushNote,
+  standingAfter,
+  standingNote,
+  type Act,
 } from './consent'
 import { GRANT_DEFAULT_TTL_S, grantArgsOf, isLive, openGrant, spend, type Grant } from './grants'
 import {
@@ -46,6 +49,8 @@ type Verdict = { reason: string } | { note?: string }
 let prompts: Prompt[] = []
 let grant: Grant | undefined
 let grantTool = 'mcp__git-gates__grant'
+// Undefined until the messages before this load are read.
+let standing: readonly Act[] | undefined
 
 // Transcript rows carry no origin, so the engine's own user-role rows are told apart by their markup.
 const ENGINE_ROW = /<task-notification>|<local-command-(caveat|stdout|stderr)>/
@@ -54,13 +59,19 @@ const REMINDER = /<system-reminder>[\s\S]*?<\/system-reminder>/g
 // Tracked prompts are exact; after a reload or resume the transcript stands in, minus the engine's rows.
 const recentPrompts = async ($: EngineInterface, count: number): Promise<Prompt[]> => {
   if (prompts.length > 0) return prompts.slice(-count)
+  return (await transcriptPrompts($)).slice(-count)
+}
+
+const transcriptPrompts = async ($: EngineInterface): Promise<Prompt[]> => {
   const messages = await $.session.messages()
   return messages
     .filter((m) => m.role === 'user' && !m.toolResults?.length && !ENGINE_ROW.test(m.text))
     .map((m) => ({ text: m.text.replace(REMINDER, '').trim(), human: true }))
     .filter((p) => p.text !== '')
-    .slice(-count)
 }
+
+const standingNow = async ($: EngineInterface) =>
+  (standing ??= (await transcriptPrompts($)).reduce<readonly Act[]>((held, p) => standingAfter(held, p.text), []))
 
 // What the user said in the current turn, typed or by a button press: its opening prompt plus anything typed while it ran.
 const typedThisTurn = async ($: EngineInterface) => {
@@ -144,6 +155,9 @@ const consent = async ($: EngineInterface, command: string, verb: Verb | 'open')
 
   if (typed === undefined) return { reason: noUserMessage() }
 
+  const isStanding = (await standingNow($)).includes(verb)
+  if (isStanding && verb !== 'push') return { note: standingNote(verb) }
+
   if (verb === 'open') return typed.some(authorizesOpening) ? {} : { reason: openRefused(command) }
 
   if (verb === 'merge') return typed.some(authorizesMerge) ? {} : { reason: mergeRefused(command) }
@@ -162,6 +176,8 @@ const consent = async ($: EngineInterface, command: string, verb: Verb | 'open')
       }
     }
   }
+
+  if (isStanding) return { note: standingNote(verb) }
 
   if (!typed.some(authorizes)) return { reason: noKeyword(command, grantTool) }
   if (verb === 'push' && !typed.some(authorizesPush)) {
@@ -187,10 +203,13 @@ const enforce = async <R>($: EngineInterface, verdict: Verdict, run: () => Promi
 }
 
 export const register: Register = (on) => {
-  on('prompt.submit', ($, e, next) => {
+  on('prompt.submit', async ($, e, next) => {
     if (e.origin.kind === 'plugin' && CONTINUATION_PLUGINS.includes(e.origin.name)) return next(e)
     if (CONTINUATION_ORIGINS.includes(e.origin.kind)) return next(e)
-    prompts = [...prompts, { text: e.text, human: isUsersWord(e.origin, next.origin), turnId: e.turnId }].slice(-LOOKBACK)
+    const human = isUsersWord(e.origin, next.origin)
+    const held = await standingNow($)
+    if (human) standing = standingAfter(held, e.text)
+    prompts = [...prompts, { text: e.text, human, turnId: e.turnId }].slice(-LOOKBACK)
     return next(e)
   })
 
