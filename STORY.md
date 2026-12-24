@@ -88,6 +88,7 @@ Kind: **op** operator, **proj** project. Effect: **deny**; **hold**, the agent a
 | A press on a lazy-reply button counts as the user's word; a prompt a mod sends without one does not | op | code | allow | 2026-12-22, the user's call: a press on "Merge" sent the message, but only typed text counted, so the merge would be refused and the answer typed after all. The engine marks a real press, which a mod cannot do itself |
 | Deleting a branch on origin needs no word, unless it is an integration branch | op | code | allow | 2026-10-29, skills PR #11: removing its merged branch was refused as a push. GitHub's rebase merge had rewritten the commits, so the branch's head never sat in main and the earlier landed-only exemption did not apply. A delete ships nothing, on the user's call |
 | "merge" re-pushes a branch rebased onto its moved base | op | code | allow | 2026-11-19, scanwow MR !433: the user said "merge", dev had moved, and the rebase's push was refused for want of "push". Merging needs that push, on the user's call |
+| A permission given for a whole run lasts for the session, until "stop" or a no to any act; "merge" in it covers the commit, push and MR before it | op | code | allow | 2026-12-24, the scanwow converter programme: the user allowed the run's landings again and again in one evening, and each next MR was refused for want of a word in the latest message. The user's call |
 | A protected branch is named to be pushed to | op | code | deny | c488005 |
 
 ### git-tidy

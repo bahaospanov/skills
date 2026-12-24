@@ -78,6 +78,27 @@ export const grantRequest = (text: string): number | undefined => {
   return undefined
 }
 
+// 2026-12-24, scanwow converter programme: the user allowed a run's landings four times in one evening, and each next message
+// without the right word closed the gate again.
+const RUN_WIDE =
+  /((whole|entire|rest of (the|this)) (run|session)|(every|all)( the)? remaining|any ?time you need|until you (finish|are done with) (all|every)|(do not|don't|never) ask( me)?( about)?( that| this| it)? (again|ever)|до конца (сесси|прогон)|(все|всех|кажд[а-я]*) оставш|больше не спрашивай)/iu
+const WITHDRAWN = /^\s*(ok[,.]?\s+)?(stop|pause|hold on|wait|стоп|останов|подожди|пауза)(?![\p{L}])/iu
+export type Act = Verb | 'open'
+const ACTS: readonly Act[] = ['commit', 'push', 'open', 'merge']
+
+// What the user has allowed for the rest of the session, after one more message of theirs. A run that may merge may do every
+// step before the merge; a "stop" or a no to any act ends all of it.
+export const standingAfter = (standing: readonly Act[], text: string): readonly Act[] => {
+  const plain = text.replace(/[’‘]/g, "'")
+  if (WITHDRAWN.test(plain) || (['commit', 'push', 'merge'] as const).some((verb) => forbids([plain], verb))) return []
+  if (!RUN_WIDE.test(plain)) return standing
+  if (authorizesMerge(plain)) return ACTS
+  const said = ACTS.filter((act) => (act === 'open' ? authorizesOpening(plain) : act === 'push' ? authorizesPush(plain) : act === 'commit' && authorizes(plain)))
+  return ACTS.filter((act) => standing.includes(act) || said.includes(act))
+}
+
+export const standingNote = (act: Act) => `git-gates: ${act === 'open' ? 'opening a merge request' : act} — allowed by the user for the rest of this session`
+
 export const protectedHit = (targets: string[], policy: string[]) =>
   targets.map((target) => policy.find((branch) => target === '*' || target === branch)).find((hit) => hit !== undefined)
 

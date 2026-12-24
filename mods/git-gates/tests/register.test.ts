@@ -389,6 +389,63 @@ describe('register', () => {
     expect(push.deny).toBeDefined()
   })
 
+  test('a permission for the whole run lands every later task, until the user stops it', async ($, on) => {
+    const { ran } = world(on)
+    const landing = ['git commit -m "feat: a"', 'git push -u origin feat/a', 'gh pr create --base dev --title a', 'gh pr merge 12']
+
+    await $.prompt.submit(prompt('commit and merge anytime you need, i allow'))
+    await $.prompt.submit(prompt('how many tasks are left?'))
+    for (const step of landing) await $.tool.call(bash(step))
+    await $.prompt.submit(prompt('stop for now'))
+    const refused = await $.tool.call(bash('gh pr merge 13'))
+    await $.prompt.submit(prompt('and now?'))
+    const still = await $.tool.call(bash('gh pr merge 13'))
+
+    expect(ran).toEqual(landing)
+    expect(refused.deny).toContain('merging needs the user to say "merge"')
+    expect(still.deny).toBeDefined()
+  })
+
+  test('a permission for the whole run covers only what it names, and no direct push to a protected branch', async ($, on) => {
+    const { ran } = world(on, { files: POLICY })
+
+    await $.prompt.submit(prompt('commit and push for the rest of this session'))
+    await $.prompt.submit(prompt('carry on'))
+    await $.tool.call(bash('git push origin feat/a'))
+    const toDev = await $.tool.call(bash('git push origin dev'))
+    const merge = await $.tool.call(bash('gh pr merge 12'))
+
+    expect(ran).toEqual(['git push origin feat/a'])
+    expect(toDev.deny).toContain("'dev' is a protected branch")
+    expect(merge.deny).toBeDefined()
+  })
+
+  test('only the user opens a permission for the whole run', async ($, on) => {
+    const { ran } = world(on)
+
+    await $.prompt.submit(prompt('merge every remaining task', { kind: 'scheduled-trigger' }))
+    await $.prompt.submit(prompt('merge every remaining task', { kind: 'plugin', name: 'other' }))
+    await $.prompt.submit(prompt('status'))
+    const refused = await $.tool.call(bash('gh pr merge 12'))
+
+    expect(refused.deny).toBeDefined()
+    expect(ran).toEqual([])
+  })
+
+  test('a permission for the whole run survives a reload', async ($, on) => {
+    const { ran } = world(on, {
+      messages: [
+        { role: 'user', text: 'ship and merge every remaining task', toolUses: [] },
+        { role: 'user', text: 'how is it going?', toolUses: [] },
+      ],
+    })
+
+    await $.prompt.submit(prompt('ok'))
+    await $.tool.call(bash('gh pr merge 12'))
+
+    expect(ran).toEqual(['gh pr merge 12'])
+  })
+
   test('a push from a worktree targets the worktree’s branch, not the session’s', async ($, on) => {
     const worktree = { branch: 'perf/css-89', remote: true, common: '/repo/.git' }
     const files = { '/repo/wt/.claude/push-policy.json': '{"protected_branches": ["dev", "main"]}' }
