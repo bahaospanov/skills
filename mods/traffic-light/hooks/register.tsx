@@ -1,5 +1,5 @@
 import { atom, read, update } from 'claude-code'
-import type { AgentStatus, EngineInterface, ProcessRunResult, Register, Timer } from 'claude-code'
+import type { EngineInterface, ProcessRunResult, Register } from 'claude-code'
 
 import type { Color, Light, Push, Repo } from '../types'
 
@@ -33,9 +33,6 @@ const PUSHED_REF = /^\s*[+*]?\s*(?:\[[^\]]*\]|[0-9a-f]+\.\.\.?([0-9a-f]+))\s+\S+
 const POLL_MS = 30_000
 const PIPELINE_START_MS = 3 * 60_000
 const DEMO_STEP_MS = 4_000
-const CLOSE_SECONDS = 60
-const WORKING_AGENT = new Set<AgentStatus>(['pending', 'running', 'waiting'])
-const BAR = 40
 const NO_GITLAB_ACCESS = "can't read GitLab: set GITLAB_TOKEN or sign in glab"
 
 const light = atom({ plugin: 'traffic-light', key: 'light' } as const, null)
@@ -45,9 +42,8 @@ const sides = atom({ plugin: 'traffic-light', key: 'sides' } as const, [])
 const lastPush = atom({ plugin: 'traffic-light', key: 'lastPush' } as const, null)
 const spent = atom({ plugin: 'traffic-light', key: 'spent' } as const, [])
 const started = atom({ plugin: 'traffic-light', key: 'started' } as const, false)
-const closing = atom({ plugin: 'traffic-light', key: 'closing' } as const, null)
-const closeClock = atom({ plugin: 'traffic-light', key: 'closeClock' } as const, 0)
-const keptOpen = atom({ plugin: 'traffic-light', key: 'keptOpen' } as const, null)
+const seen = atom({ plugin: 'traffic-light', key: 'seen' } as const, null)
+const done = atom({ plugin: 'traffic-light', key: 'done' } as const, null)
 
 const DOT: Record<Color, string> = { green: '🟢', yellow: '🟡', red: '🔴' }
 const HEADLINE: Record<Color, string> = {
@@ -134,7 +130,6 @@ let pending: string | undefined
 let isDemo = false
 let refreshing: Promise<void> | undefined
 let isStale = false
-let ticking: Timer | undefined
 let mainTool = 'mcp__traffic-light__main'
 // The side checkouts the model has been told about, once each.
 const noted = new Set<string>()
@@ -170,15 +165,18 @@ async function currentBranch($: Engine, root: string) {
 const hostOf = (url: string) => /^https?:\/\/([^/:?#]+)/i.exec(url)?.[1]?.toLowerCase()
 const noun = (repo: Repo | undefined) => (repo?.forge === 'gitlab' ? 'MR' : 'PR')
 
+async function mainCheckout($: Engine, dir: string) {
+  const common = await run($, ['git', '-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'])
+  return common?.exitCode === 0 ? common.stdout.trim().replace(/\/\.git$/, '') : dir
+}
+
 // Only its GITLAB_URL and GITLAB_TOKEN lines are read: the file is never run.
 async function envFile($: Engine, dir: string | undefined): Promise<Vars> {
   if (dir === undefined) return {}
   const named = await run($, ['git', '-C', dir, 'config', '--type=path', '--get', 'traffic-light.envFile'])
   const file = named?.exitCode === 0 ? named.stdout.trim() : ''
   if (file === '') return {}
-  const common = await run($, ['git', '-C', dir, 'rev-parse', '--path-format=absolute', '--git-common-dir'])
-  const main = common?.exitCode === 0 ? common.stdout.trim().replace(/\/\.git$/, '') : dir
-  const text = await $.fs.read(file.startsWith('/') ? file : `${main}/${file}`).catch(() => '')
+  const text = await $.fs.read(file.startsWith('/') ? file : `${await mainCheckout($, dir)}/${file}`).catch(() => '')
   const value = (key: string) =>
     new RegExp(`^\\s*(?:export\\s+)?${key}\\s*=\\s*(.*?)\\s*$`, 'm').exec(text)?.[1]?.replace(/^(["'])(.*)\1$/, '$2')
   return { url: value('GITLAB_URL'), token: value('GITLAB_TOKEN') }
@@ -494,6 +492,15 @@ function changeUrl(command: string, printed: string) {
   return urls.size === 1 ? [...urls][0] : undefined
 }
 
+// Another session can open the PR, merge it and remove the worktree between two looks, so the branch is kept with the
+// main checkout, which outlives the worktree, to read the forge from.
+async function remember($: Engine, dir: string, root: string, repo: Repo, branch: string) {
+  const last = await read($, seen)
+  if (last?.dir === dir && last.branch === branch) return
+  const main = await mainCheckout($, root)
+  await update($, seen, () => ({ dir, repo: { ...repo, dir: main }, branch }))
+}
+
 async function judge($: Engine): Promise<Verdict> {
   if (!(await read($, started))) return lit('green', 'no work started')
   const edited = await read($, workDir)
@@ -501,10 +508,15 @@ async function judge($: Engine): Promise<Verdict> {
   if (edited === null && push !== null) return pushVerdict($, push, push.sha.slice(0, 7))
   const dir = edited ?? (await $.session.cwd())
   const root = await gitRoot($, dir)
+  const branch = root === undefined ? '' : await currentBranch($, root)
+  const last = root === undefined ? await read($, seen) : null
+  const gone = last?.dir === dir ? last : undefined
+  const repo = root === undefined ? gone?.repo : await origin($, root)
+  if (root !== undefined && repo !== undefined && branch !== '' && !INTEGRATION.includes(branch)) {
+    await remember($, dir, root, repo, branch)
+  }
   const left = root === undefined ? undefined : await unfinished($, root)
   if (left !== undefined) return lit('red', left)
-  const branch = root === undefined ? '' : await currentBranch($, root)
-  const repo = root === undefined ? undefined : await origin($, root)
   const tracked = await read($, pr)
   if (root !== undefined && INTEGRATION.includes(branch) && tracked === null) return pushedLight($, root, branch, repo)
   const feature = root !== undefined && branch !== '' && !INTEGRATION.includes(branch) ? branch : undefined
@@ -517,10 +529,12 @@ async function judge($: Engine): Promise<Verdict> {
           : await changeFor($, repo, feature, root)
         : tracked !== null
           ? await changeAt($, tracked, root)
-          : 'none'
+          : gone !== undefined
+            ? await changeFor($, gone.repo, gone.branch, gone.repo.dir ?? '/')
+            : 'none'
   } catch (error) {
     // Cleanup removes the edited worktree only once its work is done, and the token its env file gave goes with it.
-    if (!(error instanceof Blind) || edited === null || root !== undefined) throw error
+    if (!(error instanceof Blind) || edited === null || root !== undefined || tracked === null) throw error
     return unlessSpent($, lit('green', 'worktree removed, cleaned up'), edited, 'cleanup')
   }
   if (found === 'none') {
@@ -529,7 +543,7 @@ async function judge($: Engine): Promise<Verdict> {
     return root === undefined || pushed === undefined ? lit('red', `no ${noun(repo)} yet`) : pushedLight($, root, pushed, repo)
   }
   const url = found.url
-  if (feature !== undefined && url !== tracked) await update($, pr, () => url)
+  if (url !== tracked && (feature !== undefined || gone !== undefined)) await update($, pr, () => url)
   return unlessSpent($, await changeLight($, found, root), url, `${found.label} merged`)
 }
 
@@ -571,6 +585,10 @@ function face(next: Light) {
   return working && next.color === 'green' ? WORKING : next
 }
 
+async function publish($: Engine, work: string | undefined) {
+  if ((await read($, done)) !== (work ?? null)) await update($, done, () => (working || asking ? null : (work ?? null)))
+}
+
 function refresh($: Engine): Promise<void> {
   if (isDemo) return Promise.resolve()
   if (refreshing !== undefined) {
@@ -584,13 +602,10 @@ function refresh($: Engine): Promise<void> {
         (error: unknown): Verdict => lit('red', error instanceof Blind ? error.message : "couldn't read the work state"),
       )
       const held = verdict.color === 'green' ? await heldBySide($).catch(() => undefined) : undefined
-      const { done, ...next }: Verdict = held ?? verdict
-      greenWork = done
-      if (!isDemo) {
-        const shown = face(next)
-        await show($, shown)
-        await closeWhenDone($, shown)
-      }
+      const { done: work, ...next }: Verdict = held ?? verdict
+      greenWork = work
+      if (!isDemo) await show($, face(next))
+      await publish($, working || asking ? undefined : work)
     } while (isStale)
   })().finally(() => {
     refreshing = undefined
@@ -604,78 +619,21 @@ function soon($: Engine) {
 
 async function ask($: Engine) {
   asking = true
-  await stopClosing($)
+  await publish($, undefined)
   if (!isDemo) await show($, ASKING)
 }
 
 // `herdr agent start <name>` names the agent it starts: a named Herdr agent is a subtask another agent started.
-async function subtaskPane($: Engine) {
+async function isSubtask($: Engine) {
   const pane = (await $.env.get('HERDR_PANE_ID')) ?? ''
-  if (pane === '') return undefined
+  if (pane === '') return false
   const out = await run($, ['herdr', 'agent', 'get', pane])
-  if (out?.exitCode !== 0) return undefined
+  if (out?.exitCode !== 0) return false
   try {
-    const agent = (JSON.parse(out.stdout) as { result?: { agent?: { name?: string | null } } }).result?.agent
-    return agent?.name ? pane : undefined
+    return !!(JSON.parse(out.stdout) as { result?: { agent?: { name?: string | null } } }).result?.agent?.name
   } catch {
-    return undefined
+    return false
   }
-}
-
-// Closing the pane ends the session, and with it every subagent still working in it.
-async function subagentsWorking($: Engine) {
-  const agents = await $.agent.list().catch(() => [])
-  return agents.some(agent => WORKING_AGENT.has(agent.status))
-}
-
-async function closeWhenDone($: Engine, shown: Light) {
-  const work = greenWork
-  if (shown.color !== 'green' || work === undefined || working || asking) return stopClosing($)
-  if ((await read($, closing)) !== null || (await read($, keptOpen)) === work) return
-  const pane = await subtaskPane($)
-  if (pane === undefined || working || asking || greenWork !== work || (await subagentsWorking($))) return
-  const t = await $.clock.now()
-  await update($, closeClock, () => t)
-  await update($, closing, () => ({ pane, work, endsAt: t + CLOSE_SECONDS * 1000 }))
-  startTicking($)
-}
-
-function startTicking($: Engine) {
-  ticking?.cancel()
-  ticking = $.clock.every(1000, () => {
-    void (async () => {
-      const c = await read($, closing)
-      if (c === null) return stopTicking()
-      const t = await $.clock.now()
-      await update($, closeClock, () => t)
-      if (t >= c.endsAt) await closePane($)
-    })()
-  })
-}
-
-function stopTicking() {
-  ticking?.cancel()
-  ticking = undefined
-}
-
-async function stopClosing($: Engine) {
-  stopTicking()
-  if ((await read($, closing)) !== null) await update($, closing, () => null)
-}
-
-async function keepOpen($: Engine, why: string) {
-  const c = await read($, closing)
-  if (c === null) return false
-  await stopClosing($)
-  await update($, keptOpen, () => c.work)
-  $.ui.toast(`Pane close cancelled: ${why}`)
-  return true
-}
-
-async function closePane($: Engine) {
-  const c = await read($, closing)
-  await stopClosing($)
-  if (c !== null) await run($, ['herdr', 'pane', 'close', c.pane])
 }
 
 function stopAsking($: Engine) {
@@ -710,14 +668,14 @@ async function commandRoot($: Engine, command: string) {
 async function sideOf($: Engine, root: string | undefined) {
   const main = await read($, workDir)
   if (root === undefined || main === null || root === main) return undefined
-  return greenWork === undefined || (await subtaskPane($)) !== undefined ? root : undefined
+  return greenWork === undefined || (await isSubtask($)) ? root : undefined
 }
 
 function sideNote(root: string, main: string | null) {
   if (noted.has(root)) return undefined
   noted.add(root)
   return (
-    `traffic-light: ${root} is side work. The light, and a Herdr subtask's pane close, follow the main work in ${main}. ` +
+    `traffic-light: ${root} is side work. The light follows the main work in ${main}. ` +
     `If ${root} holds the session's main work, mark it with the ${mainTool} tool.`
   )
 }
@@ -795,14 +753,14 @@ export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await $.command.register({
       name: 'traffic-light',
-      description: 'Refresh the traffic light; "demo" shows green, yellow and red; "keep-open" stops the pane closing',
+      description: 'Refresh the traffic light; "demo" shows green, yellow and red',
     })
     const registered = await $.tool.register({
       name: 'main',
       description:
         "Mark the session's main work: the checkout (worktree) that holds it, given as any path inside it. " +
-        "The traffic light, and a Herdr subtask's pane close, follow the main work only; work in any other checkout " +
-        'is side work. Unmarked, the first checkout the session edits in is the main work.',
+        'The traffic light follows the main work only; work in any other checkout is side work. Unmarked, ' +
+        ' the first checkout the session edits in is the main work.',
       inputSchema: {
         type: 'object',
         properties: { path: { type: 'string', description: "A file or folder inside the main work's checkout" } },
@@ -811,9 +769,12 @@ export const register: Register = on => {
     })
     mainTool = registered.tool
     $.clock.every(POLL_MS, () => {
-      void read($, light).then(now => (now?.color === 'yellow' ? refresh($) : undefined))
+      // Red too once the turn has ended: another session may commit, push or merge what this one left.
+      void read($, light).then(now => {
+        const isIdleRed = now?.color === 'red' && !working && !asking
+        return now?.color === 'yellow' || isIdleRed ? refresh($) : undefined
+      })
     })
-    if ((await read($, closing)) !== null) startTicking($)
     soon($)
 
     return next(e)
@@ -823,9 +784,6 @@ export const register: Register = on => {
     if (e.args.trim() === 'demo') {
       demo($)
       return { text: 'Showing green, yellow and red for 4 seconds each, then the real state.' }
-    }
-    if (e.args.trim() === 'keep-open') {
-      return { text: (await keepOpen($, '/traffic-light keep-open')) ? 'The pane stays open.' : 'No close was scheduled.' }
     }
     await refresh($)
     const now = await read($, light)
@@ -837,7 +795,6 @@ export const register: Register = on => {
 
   on('prompt.submit', async ($, e, next) => {
     asking = false
-    if (e.origin.kind === 'composer' || e.origin.kind === 'bridge') await keepOpen($, 'a message was typed')
     soon($)
     return next(e)
   })
@@ -846,7 +803,7 @@ export const register: Register = on => {
     if (e.agentId === undefined) {
       working = true
       pending = greenWork
-      await stopClosing($)
+      await publish($, undefined)
       if (!isDemo && (await read($, light))?.color === 'green') await show($, WORKING)
     }
     return next(e)
@@ -875,7 +832,7 @@ export const register: Register = on => {
     return {
       result:
         `traffic-light: the main work is ${root}. Work in any other checkout is side work: ` +
-        "it never turns the light green or closes a Herdr subtask's pane.",
+        'it never turns the light green.',
     }
   }).catch(() => ({ deny: "traffic-light: couldn't mark the main work" }))
 
@@ -897,36 +854,13 @@ export const register: Register = on => {
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const now = await read($, light)
     if (now === null || e.props.hasSurvey) return next(e)
-    const { Box, Button, Text } = $.ui.resolve(e)
-    const row = (
+    const { Box, Text } = $.ui.resolve(e)
+    return (
       <Box>
         <Text color={THEME[now.color]} weight="bold">
           ● {now.headline ?? HEADLINE[now.color]}
         </Text>
         <Text dimColor>  {now.reason}</Text>
-      </Box>
-    )
-    const c = await read($, closing)
-    if (c === null) return row
-
-    const left = Math.max(0, Math.ceil((c.endsAt - (await read($, closeClock))) / 1000))
-    const width = Math.max(10, Math.min(BAR, e.props.bodyColumns - 24))
-    const filled = Math.min(width, Math.round((width * left) / CLOSE_SECONDS))
-    return (
-      <Box flexDirection="column">
-        {row}
-        <Box>
-          <Text color="success">⏻ Pane closes in {left}s </Text>
-          <Text color="success">
-            {'█'.repeat(filled)}
-            <Text dimColor>{'░'.repeat(width - filled)}</Text>
-          </Text>
-        </Box>
-        <Box>
-          <Button key="keep-open" label="✋ Keep open" onPress={() => void keepOpen($, 'Keep open pressed')} />
-          <Text> </Text>
-          <Button key="close-now" label="❌ Close now" onPress={() => void closePane($)} />
-        </Box>
       </Box>
     )
   })

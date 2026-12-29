@@ -56,7 +56,8 @@ One mod per purpose. Why each one and each of its rules exists: [STORY.md](STORY
 | [lean-comments](#lean-comments) | Comments worth keeping |
 | [lean-scripts](#lean-scripts) | Scripts worth keeping |
 | [lean-tests](#lean-tests) | Tests worth keeping |
-| [traffic-light](#traffic-light) | The band says whether the session's work is done, and closes a finished Herdr subtask |
+| [traffic-light](#traffic-light) | The band says whether the session's work is done |
+| [agent-lifecycle](#agent-lifecycle) | A finished Herdr subtask closes its own pane |
 | [lazy-reply](#lazy-reply) | Answer Claude with a press instead of typing |
 | [in-flight](#in-flight) | What still runs in the background, by name |
 
@@ -151,9 +152,7 @@ A band above the prompt says whether you can leave the session.
 | 🟡 waiting on PR | The PR is open, failing checks included, or merged with its pipeline still running, or none yet in its first three minutes while its branch remains; **waiting on MR** for the same on GitLab; **waiting on pipeline** while a commit pushed straight to an integration branch has runs going, or none yet in its first three minutes |
 | 🔴 working | Claude is asking you, a turn is running where the light would be green, the repo holds uncommitted or unpushed work, a feature branch has no PR and sits on no integration branch, it closed unmerged or merged elsewhere, the pipeline failed, work began after the PR merged or the commit was pushed, or the forge can't be read |
 
-A PR here is an MR on GitLab. Work starts with the session's first edit in a git checkout, commit, push, branch, worktree, issue or PR. The light follows the session's main work: the checkout Claude first edited a file in, or the one it marked with the `main` tool (`mcp__traffic-light__main`, given any path inside it). Edits, commits, pushes and PRs in any other checkout are side work: they leave the light as it was, and Claude is told so once per checkout. Once the main work is done, a session no parent started takes the next checkout it edits as its main work; a Herdr subtask keeps its one. A session that edited none is judged by its last push to an integration branch, as `git push` reported it, whichever ref it pushed (`git push origin <ref>:main`) and whatever the session's checkout holds, such as another session's uncommitted changes; a commit, branch, worktree, issue or PR after that push hands the light back to the checkout. A feature branch is judged by its own PR, and with none, as a push to the integration branch whose head on origin contains it (`git push origin HEAD:dev`), once its reflog shows a commit made on it (a commit, cherry-pick, revert, merge commit, or a rebase that replayed commits): a branch only created, fast-forwarded or rebased with nothing to replay has done no work yet, though that branch contains it; on an integration branch, or once the worktree is gone, by the PR a `gh pr` or `glab mr` command or a `merge_requests` API call last printed (output naming several, a listing, follows none), and with none, by the integration branch's pushed head. A turn that changes nothing, such as a question, ends green again. A turn that edits a file git does not ignore, or creates a commit, branch, worktree, issue or PR (`gh`, `glab`, or a curl POST to GitLab's API), leaves that merged PR or pushed commit unable to turn the light green: green waits for the new work's PR or push. The light refreshes after git, gh and glab commands and GitLab API calls, and every 30 seconds while yellow. `/traffic-light` prints it; `/traffic-light demo` shows each color.
-
-A Herdr subtask closes itself once its main work is done: when the light turns green for merged or pushed work, no turn runs and no subagent is pending, running or waiting, a session in a Herdr pane whose agent has a name (as `herdr agent start <name>` gives one) adds a second row to the band, `⏻ Closing this pane in 42s ████░░ [ ✋ Keep open ] [ ❌ Close now ]`, and at zero runs `herdr pane close`. A turn that starts stops the count, and it starts over at a minute when the turn ends green. ✋ Keep open, a message typed into the session or `/traffic-light keep-open` keeps the pane open until new work turns green; ❌ Close now closes it at once.
+A PR here is an MR on GitLab. Work starts with the session's first edit in a git checkout, commit, push, branch, worktree, issue or PR. The light follows the session's main work: the checkout Claude first edited a file in, or the one it marked with the `main` tool (`mcp__traffic-light__main`, given any path inside it). Edits, commits, pushes and PRs in any other checkout are side work: they leave the light as it was, and Claude is told so once per checkout. Once the main work is done, a session no parent started takes the next checkout it edits as its main work; a Herdr subtask keeps its one. A session that edited none is judged by its last push to an integration branch, as `git push` reported it, whichever ref it pushed (`git push origin <ref>:main`) and whatever the session's checkout holds, such as another session's uncommitted changes; a commit, branch, worktree, issue or PR after that push hands the light back to the checkout. A feature branch is judged by its own PR, and with none, as a push to the integration branch whose head on origin contains it (`git push origin HEAD:dev`), once its reflog shows a commit made on it (a commit, cherry-pick, revert, merge commit, or a rebase that replayed commits): a branch only created, fast-forwarded or rebased with nothing to replay has done no work yet, though that branch contains it; on an integration branch, or once the worktree is gone, by the PR a `gh pr` or `glab mr` command or a `merge_requests` API call last printed (output naming several, a listing, follows none), and with none, by the integration branch's pushed head. A turn that changes nothing, such as a question, ends green again. A turn that edits a file git does not ignore, or creates a commit, branch, worktree, issue or PR (`gh`, `glab`, or a curl POST to GitLab's API), leaves that merged PR or pushed commit unable to turn the light green: green waits for the new work's PR or push. The light refreshes after git, gh and glab commands and GitLab API calls, and every 30 seconds while yellow, or red with no turn running and nothing asked, so work another session commits, merges or cleans up turns it too. `/traffic-light` prints it; `/traffic-light demo` shows each color.
 
 It runs `git` and reads the forge `origin` points at. A host named github (github.com or Enterprise) is read with `gh`, which must be on the PATH and signed in. A host named gitlab (gitlab.com or self-hosted), or the one `GITLAB_URL` names, is read through GitLab's REST API with the first of:
 
@@ -162,6 +161,19 @@ It runs `git` and reads the forge `origin` points at. A host named github (githu
 - `glab` on the PATH, signed in to that host.
 
 A token goes only to the host its `GITLAB_URL` names, or with none to the remote's host, and only in a header. Any other host, or a GitLab with none of the three, reads red: "can't read …".
+
+### agent-lifecycle
+
+A Herdr subtask closes its own pane once its work is done, whichever session merged it. Done is what [traffic-light](#traffic-light), installed with it, says: green for merged or pushed work. A row above the prompt counts down a minute, then `herdr pane close` runs:
+
+```
+⏻ Pane closes in 42s ████████████████████████████░░░░░░░░░░░░
+[ ✋ Keep open ] [ ❌ Close now ]
+```
+
+Only a named agent closes, as `herdr agent start <name>` gives one: a tab you opened yourself stays. So does a subtask with a turn or a subagent running, and one that only wrote a report, since there is no merge to say it is done.
+
+A turn that starts stops the count, and it starts over at a minute when the turn ends. ✋ Keep open, a message typed into the session or `/keep-open` during the count keeps the pane open until other work is done; ❌ Close now closes it at once.
 
 ### lazy-reply
 
