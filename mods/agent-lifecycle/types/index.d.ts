@@ -7,6 +7,8 @@ declare module 'claude-code' {
       clock: number
       // The work a close was cancelled for: only other work starts the count again.
       keptOpen: string | null
+      // The names of the Herdr agents this session started.
+      children: readonly string[]
     }
   }
 }

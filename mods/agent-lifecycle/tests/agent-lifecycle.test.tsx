@@ -24,19 +24,44 @@ const LOOK = 5_000
 
 type Band = Mounted<'terminal', 'AbovePrompt'>
 // `done` is what traffic-light publishes: the work its light is green for, or null.
-type World = { done: string | null; agentName: string | null; agents: AgentStatus[]; calls: string[] }
+type World = {
+  done: string | null
+  agentName: string | null
+  agents: AgentStatus[]
+  calls: string[]
+  // The names open in Herdr, and those the next Bash command starts.
+  herdr: string[]
+  starts: string[]
+  isHerdrDown: boolean
+}
 
 // Stands for the engine beneath the mod: traffic-light, herdr and the subagent list answer from `world`.
 async function start($: Engine, on: On, world: Partial<World> = {}) {
-  const full: World = { done: null, agentName: 'retry', agents: [], calls: [], ...world }
+  const full: World = {
+    done: null,
+    agentName: 'retry',
+    agents: [],
+    calls: [],
+    herdr: ['retry', 'stranger'],
+    starts: [],
+    isHerdrDown: false,
+    ...world,
+  }
   const clock = mock.clock(on, { now: Date.parse('2026-10-25T10:01:00Z') })
   on('state.get', { plugin: 'traffic-light', key: 'done' }, () => ({ value: { value: full.done, version: 1 } }))
   on('command.register', (_, e) => ({ value: { command: e.name } }))
   on('env.get', (_, e) => ({ value: e.name === 'HERDR_PANE_ID' ? 'w1:p6A' : undefined }))
   on('process.run', (_, e) => {
-    full.calls.push(e.argv.join(' '))
-    const stdout = JSON.stringify({ result: { agent: { name: full.agentName } } })
+    const line = e.argv.join(' ')
+    full.calls.push(line)
+    const isList = line === 'herdr agent list'
+    const result = isList ? { agents: full.herdr.map(name => ({ name })) } : { agent: { name: full.agentName } }
+    const stdout = isList && full.isHerdrDown ? '' : JSON.stringify({ result })
     return { value: { exitCode: 0, stdout, stderr: '', isStdoutTruncated: false, isStderrTruncated: false } }
+  })
+  on('tool.call', () => {
+    full.herdr = [...full.herdr, ...full.starts]
+    return { result: {}, text: '' }
   })
   on('agent.list', () => ({
     value: full.agents.map((status, i) => ({
@@ -134,6 +159,58 @@ test('the pane closes a minute after its last subagent ends', async ($, on) => {
   world.agents = ['completed']
   await world.clock.advance(LOOK + 60_000)
   expect(world.calls).toContain(CLOSE)
+})
+
+const STARTS = [
+  { id: 'named in the command', command: 'herdr agent start docs --kind claude --pane w1:p7', starts: ['docs'] },
+  { id: 'named by a variable', command: 'for n in docs api; do herdr agent start "$n" --kind claude --pane "$p"; done', starts: ['docs', 'api'] },
+]
+
+for (const { id, command, starts } of STARTS) {
+  test(`a subtask outlives the agents it started, and closes a minute after the last one does: ${id}`, async ($, on) => {
+    const world = await start($, on, { starts })
+    await $.tool.call({ tool: 'Bash', command })
+    await world.publish(WORK)
+    await world.clock.advance(120_000)
+    expect(world.calls).not.toContain(CLOSE)
+
+    world.herdr = ['retry', 'stranger', ...starts.slice(1)]
+    await world.clock.advance(120_000)
+    expect(world.calls.includes(CLOSE)).toBe(starts.length === 1)
+
+    world.herdr = ['retry', 'stranger']
+    await world.clock.advance(LOOK + 60_000)
+    expect(world.calls).toContain(CLOSE)
+  })
+}
+
+test('an agent still starting in the background holds its parent open once it appears', async ($, on) => {
+  const world = await start($, on)
+  await $.tool.call({ tool: 'Bash', command: 'herdr agent start docs --kind claude --pane w1:p7', run_in_background: true })
+  world.herdr = [...world.herdr, 'docs']
+
+  await world.publish(WORK)
+  await world.clock.advance(120_000)
+  expect(world.calls).not.toContain(CLOSE)
+})
+
+test('an agent someone else started does not hold the pane open, though this session tried its name', async ($, on) => {
+  const world = await start($, on)
+  await $.tool.call({ tool: 'Bash', command: 'herdr agent start stranger --kind claude --pane w1:p7' })
+  await world.publish(WORK)
+
+  await world.clock.advance(60_000)
+  expect(world.calls).toContain(CLOSE)
+})
+
+test('a subtask with children stays open while Herdr cannot be read', async ($, on) => {
+  const world = await start($, on, { starts: ['docs'] })
+  await $.tool.call({ tool: 'Bash', command: 'herdr agent start docs --kind claude --pane w1:p7' })
+  world.isHerdrDown = true
+  await world.publish(WORK)
+
+  await world.clock.advance(120_000)
+  expect(world.calls).not.toContain(CLOSE)
 })
 
 test('a turn stops the count, and it starts over at a minute when the turn ends', async ($, on) => {

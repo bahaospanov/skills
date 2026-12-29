@@ -7,10 +7,13 @@ const CLOSE_SECONDS = 60
 const LOOK_MS = 5000
 const WORKING_AGENT: ReadonlySet<AgentStatus> = new Set(['pending', 'running', 'waiting'])
 const BAR = 40
+// `herdr agent start <name>`; the name is caught only when typed out, not when it is a shell variable.
+const START = /\bherdr\b[^\n;|&]*?\bagent\s+start\b(?:\s+(["']?)([A-Za-z0-9][\w.-]*)\1(?=\s|$))?/g
 
 const closing = atom({ plugin: 'agent-lifecycle', key: 'closing' } as const, null)
 const clock = atom({ plugin: 'agent-lifecycle', key: 'clock' } as const, 0)
 const keptOpen = atom({ plugin: 'agent-lifecycle', key: 'keptOpen' } as const, null)
+const children = atom({ plugin: 'agent-lifecycle', key: 'children' } as const, [])
 const done = atom({ plugin: 'traffic-light', key: 'done' } as const, null)
 
 let working = false
@@ -37,13 +40,43 @@ async function subagentsWorking($: Engine) {
   return agents.some(agent => WORKING_AGENT.has(agent.status))
 }
 
+// The names of every agent open in Herdr, undefined when it can't be read.
+async function openAgents($: Engine) {
+  try {
+    const out = await $.process.run(['herdr', 'agent', 'list'], { cwd: '/', timeoutMs: 20_000 })
+    const { result } = JSON.parse(out.stdout) as { result: { agents: { name?: string | null }[] } }
+    return out.exitCode === 0 ? result.agents.flatMap(agent => agent.name ?? []) : undefined
+  } catch {
+    return undefined
+  }
+}
+
+// Herdr doesn't say who started an agent, so the session keeps the names of those it starts. A name the command
+// doesn't spell out is an agent that wasn't open before it.
+async function adopt($: Engine, command: string, before: readonly string[]) {
+  const starts = [...command.matchAll(START)].map(found => found[2])
+  const spelled = starts.flatMap(name => name ?? [])
+  const appeared = starts.length > spelled.length ? ((await openAgents($)) ?? []) : []
+  const started = [...spelled, ...appeared].filter(name => !before.includes(name))
+  if (started.length === 0) return
+  await update($, children, list => [...new Set([...list, ...started])], { lasts: 'transcript' })
+}
+
+// A child reports to this session by its name, which goes with the pane. Unreadable counts as open.
+async function childrenOpen($: Engine) {
+  const mine = await read($, children)
+  if (mine.length === 0) return false
+  const open = await openAgents($)
+  return open === undefined || mine.some(name => open.includes(name))
+}
+
 async function closeWhenDone($: Engine) {
   const work = await read($, done)
   if (work === null || working || work === notOurs || (await read($, closing)) !== null) return
   if ((await read($, keptOpen)) === work || (await subagentsWorking($))) return
   const pane = await subtaskPane($)
   if (pane === undefined) notOurs = work
-  if (pane === undefined || (await read($, done)) !== work || working || (await read($, closing)) !== null) return
+  if (pane === undefined || (await childrenOpen($)) || (await read($, done)) !== work || working || (await read($, closing)) !== null) return
   const now = await $.clock.now()
   await update($, clock, () => now)
   await update($, closing, () => ({ pane, work, endsAt: now + CLOSE_SECONDS * 1000 }))
@@ -122,6 +155,14 @@ export const register: Register = on => {
     if (e.agentId === undefined) working = false
     return next(e)
   })
+
+  on('tool.call', { tool: 'Bash' }, async ($, e, next) => {
+    if (e.command.search(START) === -1) return next(e)
+    const before = await openAgents($)
+    const ran = await next(e)
+    if (before !== undefined) await adopt($, e.command, before).catch(() => undefined)
+    return ran
+  }).catch(($, e, next) => next(e))
 
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const count = await read($, closing)

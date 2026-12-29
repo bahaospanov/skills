@@ -173,6 +173,8 @@ A Herdr subtask closes its own pane once its work is done, whichever session mer
 
 Only a named agent closes, as `herdr agent start <name>` gives one: a tab you opened yourself stays. So does a subtask with a turn or a subagent running, and one that only wrote a report, since there is no merge to say it is done.
 
+A subtask that started agents of its own outlives them, at any depth: its count starts once every agent it started with `herdr agent start` has closed, so each still has a parent to report to. One that never closes, such as a report-only one, holds its parent open until someone closes either.
+
 A turn that starts stops the count, and it starts over at a minute when the turn ends. ✋ Keep open, a message typed into the session or `/keep-open` during the count keeps the pane open until other work is done; ❌ Close now closes it at once.
 
 ### lazy-reply
