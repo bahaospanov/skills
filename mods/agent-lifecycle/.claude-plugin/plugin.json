@@ -1,7 +1,7 @@
 {
   "name": "agent-lifecycle",
   "version": "2.2.1",
-  "description": "A Herdr subtask's pane closes a minute after traffic-light sees its main work merged or pushed and the pipeline passed, once its turn and its subagents have ended. A row above the prompt counts down, with Keep open and Close now.",
+  "description": "A Herdr subtask's pane closes a minute after traffic-light sees its main work merged or pushed and the pipeline passed, once its turn and its subagents have ended and the agents it started have closed. A row above the prompt counts down, with Keep open and Close now.",
   "author": {
     "name": "Bakhtiyar Ospanov"
   },
