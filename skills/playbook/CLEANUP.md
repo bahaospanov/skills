@@ -36,7 +36,7 @@ A subtask is an agent that another agent, its parent, started in a Herdr pane (`
    herdr agent prompt <child> "<own name> is closing: send your report to <parent> instead."
    ```
 
-4. Close the subtask's pane a minute later, so its last screen stays readable meanwhile. The last pane of a tab closes the tab. With the traffic-light mod there is nothing to do: once the work is green and the turn ends, the band counts the minute down, where the person keeps the pane open or closes it now. Without the mod:
+4. Close the subtask's pane a minute later, so its last screen stays readable meanwhile. The last pane of a tab closes the tab. With the agent-lifecycle mod there is nothing to do for merged or pushed work: once its pipeline passed and the turn ends, a row above the prompt counts the minute down, where the person keeps the pane open or closes it now. Without the mod:
 
    ```sh
    P="$HERDR_PANE_ID" nohup sh -c 'sleep 60; herdr pane close "$P"' >/dev/null 2>&1 &
