@@ -166,6 +166,8 @@ function expandSkill(command: string): string {
 }
 ```
 
+- Show a change to an API, meaning any contract code outside the change relies on (HTTP or GraphQL routes, an event's payload, a CLI, a library's exports), as an `### API changes` section that closes the Summary. Read [API.md](API.md) before writing it, also for one new field: it says which parts the change needs and how to get their facts from the running base and branch.
+
 Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries the reviewer needs to see what the change does.
 
 One visual may be enough, several may be needed; all of them rarely are. Use your judgement and don't overwhelm the reviewer.
