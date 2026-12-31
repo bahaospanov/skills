@@ -2,7 +2,7 @@
 
 An **API** here is any contract that code outside the change relies on: HTTP or GraphQL routes, an event's payload, a CLI's commands and output, a library's exports. The examples are HTTP; [Other APIs](#other-apis) maps the parts to the rest.
 
-The section closes the Summary under `### API changes`. It answers a **caller**: what they must change, what they can now send, and what comes back. It also takes the reviewer to the code, by naming the **validation models**: the declarations in the code that check an input or shape an answer, such as a Pydantic class, a Zod schema, a DTO, a serializer or a GraphQL type. Input checked by hand has none, and its place in the section stays without a name.
+What the description says about it answers a **caller**: what they must change, what they can now send, and what comes back. It also takes the reviewer to the code, by naming the **validation models**: the declarations in the code that check an input or shape an answer, such as a Pydantic class, a Zod schema, a DTO, a serializer or a GraphQL type. Input checked by hand has none, and its place stays without a name.
 
 ## Gather the facts
 
@@ -10,13 +10,78 @@ The section closes the Summary under `### API changes`. It answers a **caller**:
 2. **Replay the answers.** Run the base and the branch locally on the same data: seed the base, copy its database, migrate the copy. The seed fills every field the change reads, in each place an answer shows it, since an empty one hides its change. Send one list of requests to both, by a script that saves each answer, twice:
    - before any new data exists, with every value callers already send for an input the change reads, such as a header the base ignored. An answer can change here while its schema stays the same.
    - after the same writes to both, with the new fields filled.
+
+   An answer that stands beside a shot is for the record in the shot, in the state the shot shows: take both from one run, the before from the base run here on the same data. A deployed site holds other data and maybe other code, so its shot is no before. The record fills every field its screen shows, so no `null` stands under a text the reader can see. Where an empty field is the point, the text says what the page shows in its place and where that comes from.
 3. **Compare the answers** pair by pair, with keys sorted (`jq -S .`) and what differs between any two runs evened out: times, new records' ids, signed URLs, lists with no set order. Where an answer and the dump disagree, such as a field left out against one sent as null, the answer is right.
 
-Every route, field and answer in the section comes from these outputs, and every model name from the code: once the section is written, a script looks each one up on the branch, or on the base for a removed one. Done when every name is found and each difference in both comparisons is in the section, follows from a line in it, or is known not to reach a caller.
+Every route, field and answer in the description comes from these outputs, and every model name from the code: once it is written, a script looks each one up on the branch, or on the base for a removed one. Done when every name is found and each difference in both comparisons is in the description, follows from a line in it, or is known not to reach a caller.
+
+## Where it stands
+
+A change stands beside what it changes on a screen, so the reviewer reads the answer and its effect together:
+
+| The change | Its place |
+| --- | --- |
+| [Compatibility](#compatibility) | the Summary, always |
+| A route whose effect one of the MR's shots shows | the Evidence, [at that screen](#at-a-screen) |
+| A route no shot shows: no page calls it, or the MR has no screenshots | the Summary's last part, `### API changes` |
+
+An MR with both kinds has both places, and each route stands in one of them. Compatibility speaks for all of them, once: it opens `### API changes`, or, with no such section, is a paragraph of the Summary that starts with **For API callers:**.
+
+A shape that several screens share is told in full at the first of them; the later ones name its model and cut their answers to the fields their marks explain, saying so. When more than about five existing models change, their table ([Types](#types)) stays in `### API changes`, and the screens name the models.
+
+### At a screen
+
+The Evidence goes screen by screen, a `###` heading each, the one the change is for first (the customers' page before the staff's), and how the shots were taken and the tests after them all. The line on how to read the arrows stands once, above the description's first routes block. A screen holds, in this order:
+
+1. its [routes](#routes), with their models and what they gain
+2. its shots, each with the answer behind it
+3. a new model where the screen sends or gets it, as [Types](#types) shows it; an existing one that changes is a sentence with its file
+
+How the answers join the shots depends on what sets one shot apart from the next:
+
+- **The answer does**, as on a page that prints what it gets: the states stand one under another, each a bold line naming the state, its shot cropped to a wide strip around the change, and its answer right below, a field per line, each after as a `diff` against the state above it. Where the shot changes and the answer doesn't, the answer stands there again, and the line says it is the same and what the page now does with it.
+- **The user does**, as in a form they open, fill and save: the flow stays one [storyboard](SKILL.md#screenshots) row, and the answers follow it, each opened by the marks it explains, or by its frame's state where it has none. The first is against the base, each later one against the frame before it, and an action with no frame of its own comes last.
+
+A sentence ties each mark to the field behind it. Where the shots of a screen mark the same fields, one sentence above them does it for all: "In each shot, mark 1 is `status` and 2 is `hold`". A mark that neither a field nor the page's own code explains, or a note the answer contradicts, means that the shot or the text is out of date: take it again.
+
+~~~markdown
+### 1. The parcel page
+
+```diff
+   GET    /v1/parcels/{id}            → ParcelDetailRead
++    hold                             in the answer: HoldRead
+```
+
+In each shot, mark 1 is `status` and 2 is `hold`.
+
+**Before:** the page has only the status, and nothing where the hold would stand
+
+![before](./parcel-before.png)
+
+```json
+{
+  "id": 81,
+  "status": "moving"
+}
+```
+
+**After, on hold:** a badge shows while `hold.releasedAt` is null, with the date from `hold.until`
+
+![after](./parcel-held.png)
+
+```diff
+ {
+   "id": 81,
+   "status": "moving",
++  "hold": { "until": "2026-03-14", "releasedAt": null }
+ }
+```
+~~~
 
 ## Pick the parts
 
-Compatibility and the parts that show the change itself are always there; the rest have to be needed.
+The same parts serve both places, each where the change needs it:
 
 | Part | When |
 | --- | --- |
@@ -27,7 +92,7 @@ Compatibility and the parts that show the change itself are always there; the re
 | [Life of a state](#life-of-a-state) | the change adds a state that later requests move |
 | [Errors](#errors) | a caller can get an error they couldn't before |
 
-A small change, such as one new optional field, is the compatibility line and one block of a few lines, with no headings between them: the field inside its model, under the model's name. In a larger one each part after the compatibility lines has a `####` heading. A change that no caller can notice gets no section.
+An `### API changes` with little to hold, such as one new optional field, is the compatibility line, a sentence naming the route, and one block of a few lines, with no headings between them: the field inside its model, under the model's name. In a larger `### API changes` each part after the compatibility lines has a `####` heading; at a screen the parts have none. A change that no caller can notice is left out.
 
 ### Compatibility
 
@@ -116,7 +181,7 @@ An answer that changes for a request callers already send is always one of the e
 
 ### Life of a state
 
-A small Mermaid state diagram, each arrow named by what causes it, then a table that walks one record through it, a row per request actually sent. When one caller moves the state and another reads it, what the reader then gets is a column too. A state with a single way in and out needs only the table.
+A small Mermaid state diagram, each arrow named by what causes it, then a table that walks one record through it, a row per request actually sent. When one caller moves the state and another reads it, what the reader then gets is a column too. A state with a single way in and out needs only the table. Shots that show each state with its answer replace the table.
 
 ```mermaid
 stateDiagram-v2
@@ -151,10 +216,6 @@ The parts and the facts behind them stay the same; what fills them changes:
 | Library | exported functions, with their signatures | what the same call returns or throws |
 
 An event's models are its payload schemas, and a library's are its exported types.
-
-## Relation to the Evidence
-
-Answers shown here are evidence already: the Evidence points to them and adds the tests.
 
 ## Check the look
 

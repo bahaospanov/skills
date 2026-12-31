@@ -30,6 +30,7 @@ annotate() {
 
 - The note font must cover the page's script: Arial Unicode reads Cyrillic and most others. Override it with `ANNOTATE_FONT`.
 - Number the markers in the order the notes run, and place each beside the element its note names, in free space.
+- Changes far apart on one page are joined first, then annotated as one shot. The line between the parts takes a colour the page doesn't have there: `magick \( raw.png -crop 1206x400+0+200 +repage -background white -gravity South -splice 0x16 \) \( raw.png -crop 1206x320+0+4100 +repage \) -append joined.png`.
 - Before uploading, check each row side by side at half size, where a marker over a label or a note that wraps badly shows: `magick before.png after.png +append -resize 50% pair.png`.
 
 An after shot from a Family-orbit change:
