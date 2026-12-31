@@ -1,6 +1,6 @@
 {
   "name": "lazy-reply",
-  "version": "2.2.1",
+  "version": "2.3.0",
   "description": "Buttons above the prompt for the answer Claude waits on when the next step is definite: a press sends it.",
   "author": {
     "name": "Bakhtiyar Ospanov"

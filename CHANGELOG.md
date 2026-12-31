@@ -1,5 +1,28 @@
 # bahaospanov
 
+## 2.3.0
+
+### Minor Changes
+
+- 93713f2: - **agent-lifecycle**: a subtask that started agents of its own stays open until they have all closed, at any depth, so none is left without a parent to report to.
+- 62cc44e: - **agent-lifecycle**: new mod, split from traffic-light: a Herdr subtask's pane closes a minute after its work is merged or pushed and the pipeline passed. Install `agent-lifecycle@bahaospanov` to keep that; traffic-light comes with it. `/keep-open` replaces `/traffic-light keep-open`.
+  - **traffic-light**: no longer closes panes. The light also rechecks every 30 seconds while red once the turn has ended, so work another session commits, merges or cleans up turns it green.
+  - **bahaospanov-skills**: the playbook's Herdr subtask closes its pane with agent-lifecycle.
+- c2919c8: - **git-gates**: a press on a lazy-reply button counts as your word, as if you had typed its message, so "Merge" or "Commit" takes one press. A message a mod sends without your press still doesn't count.
+- 610b21a: - **git-gates**: a permission you give for a whole run or session ("merge every remaining task", "anytime you need", "don't ask me again") lasts for that session, until you say "stop" or a no to any act. Naming "merge" covers the commit, push and PR before it. A direct push to a protected branch still has to be named.
+- 5d2918d: - **in-flight**: new mod. A row above the prompt names what still runs in the background and for how long, so a session that looks idle says when it isn't.
+- d5fca08: - **lazy-reply**: a button names what it approves. An offer is refused when a message says commit, push, merge, release or PR and its button doesn't, so a press on "Show diff" can't approve a merge.
+- 5a8d58f: - **lazy-reply**: new mod. When a turn ends with Claude waiting on a definite next step, buttons above the prompt hold the answers, a ⭐ on the one it recommends: a press sends one.
+- b0075a5: - **bahaospanov-skills**: `mr` shows an API change in a section of its own: whether callers must change anything, the routes as a diff that names the validation models each answers with and takes, the new models as a diff and the changed ones as a table, the same request before and after, the life of a new state and the new errors, each only when the change needs it, and all taken from the running base and branch.
+
+### Patch Changes
+
+- 612330f: - **git-tidy**: a PR's body written or sent in the same command as the commit is no longer reviewed as its message, two commits in one command are checked one by one, and a message with only a subject costs no Haiku call.
+- 976f3dd: - **in-flight**: a command watching the PR, MR or pipeline that traffic-light already waits on is left out of the row, so the wait shows once.
+- 0b566d8: - **lazy-reply**: buttons look like buttons in small panes. They share lines and keep their outlines wherever those fit, ✕ moves beside the question, and where they don't fit each button gets a quiet background instead of bare text.
+- d588649: - **bahaospanov-skills**: a Herdr subtask whose brief says the parent watches the report file hands back through that file and types nothing into the parent's pane, where a typed line reads to the parent's gates as the user's word.
+- e445cd8: - **traffic-light**: tests type-check against Claude Code 2.1.355's types; no behaviour change.
+
 ## 2.2.1
 
 ### Patch Changes
