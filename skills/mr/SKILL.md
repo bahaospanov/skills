@@ -166,7 +166,7 @@ function expandSkill(command: string): string {
 }
 ```
 
-- Show a change to an API, meaning any contract code outside the change relies on (HTTP or GraphQL routes, an event's payload, a CLI, a library's exports), as an `### API changes` section that closes the Summary. Read [API.md](API.md) before writing it, also for one new field: it says which parts the change needs and how to get their facts from the running base and branch.
+- Show a change to an API, meaning any contract code outside the change relies on (HTTP or GraphQL routes, an event's payload, a CLI, a library's exports), beside the screenshots it stands behind, and in an `### API changes` section that closes the Summary where no screenshot shows it. Read [API.md](API.md) before taking the shots, also for one new field: a shot and the answer beside it come from one run, and it says where each change stands, which parts it needs and how to get their facts from the running base and branch.
 
 Place each visual next to the short text it supports. Keep only the calls, files, props, states, and boundaries the reviewer needs to see what the change does.
 
@@ -177,6 +177,7 @@ One visual may be enough, several may be needed; all of them rarely are. Use you
 Concrete evidence that the change works. Show a before and after.
 
 Screenshots are S-tier: work that changes what a screen shows carries them, taken and marked as [Screenshots](#screenshots) says.
+Where the API behind a screen changes too, the Evidence goes screen by screen instead of by Before and After bullets, each shot with the answer behind it, as [API.md](API.md#at-a-screen) says.
 A change that lives in motion, such as a gesture, an animation or a new kind of modal, shows a GIF of it running, before and after.
 A **figure** is for what screenshots and test runs leave untold: how something the work produces now looks (a document, an image, an email, a chart), when the reviewer would still have to imagine the difference. It goes above the test runs, made as [Figures](#figures) says. Where a screenshot, a test or a line of text already tells it, that is enough.
 A screenshot, GIF or video of the bug that the user handed over opens the Evidence, as [Reported](#reported) says.
@@ -201,19 +202,19 @@ The blast radius is the potential impact or scope of the changes introduced by t
 
 ## Screenshots
 
-Work that changes what a screen shows carries screenshots in its Evidence: the real app running locally with seeded data, not component mocks, each with its viewport named. The reviewer sees the change before merging; a diff is not a look at the thing. The same shots, by the asset URLs their upload gave, later go in the issue's How to test, the playbook's ISSUES part.
+Work that changes what a screen shows carries screenshots in its Evidence: the real app running locally with seeded data, not component mocks, each with its viewport named. The before is the base's code on the same data as the after, never a deployed site, so the code is the only difference between them. The reviewer sees the change before merging; a diff is not a look at the thing. The same shots, by the asset URLs their upload gave, later go in the issue's How to test, the playbook's ISSUES part.
 
 Shots live in the MR and its issue, outside the repository: they are taken in a scratch directory beyond the checkout and go up with `--attach` on `gh pr create|edit` and `gh issue create|edit`, so a video plays in the page and git history holds only code. The body file references each shot where it belongs, `![after](./<file>)` or `<img src="./<file>" width="32%">`, and the upload swaps in its asset URL. A video plays only from a reference alone in its paragraph, blank lines around it, and is a plain link anywhere else. On GitLab, the project uploads API (`POST /projects/:id/uploads`) returns the Markdown to place. The upload is done when the posted body holds no `./` reference.
 
-A change a user walks through is told as a **storyboard**: one row per flow, read left to right, the before and then a frame for each state the user passes through, in order (typed, then saved; closed, then open, then picked). A state the reviewer would have to imagine is a missing frame. A second flow, such as a dialog behind another button, is a storyboard of its own under its own Evidence bullet, never one more frame of the first. A row's frames sit on one line of `<img src="…" width="32%">` tags (48% for two) and share one height, since the forge lines inline images up at their bottom edge.
+A change a user walks through is told as a **storyboard**: one row per flow, read left to right, the before and then a frame for each state the user passes through, in order (typed, then saved; closed, then open, then picked). A state the reviewer would have to imagine is a missing frame. A second flow, such as a dialog behind another button, is a storyboard of its own under its own Evidence bullet, never one more frame of the first. A row's frames sit on one line of `<img src="…" width="32%">` tags (48% for two) and share one height, since the forge lines inline images up at their bottom edge. States that differ by what the API answered, not by what the user did, stand one under another instead, each with its answer ([API.md](API.md#at-a-screen)).
 
 Every shot marks and explains what changed, so the reviewer reads it at a glance instead of comparing two pictures:
 
-- an outline on the changed area: dashed red on the before, solid in an accent colour on the after
-- a numbered marker, in the outline's colour, beside each element a note names, never over a label the reviewer must read
+- an outline on the changed area: dashed red on the before, solid in an accent colour on the after; what a side leaves out is outlined too, on the empty place where it would stand
+- a numbered marker, in the outline's colour, beside each element a note names, never over a label the reviewer must read; where the shots of a screen show the same elements, each keeps its number in all of them
 - a band above the shot: a title in the outline's colour naming the side and where it ran (`BEFORE · main`, `AFTER · this branch`, a storyboard's frames numbered by state: `AFTER 1 · typed`, `AFTER 2 · saved`), then the numbered notes, one sentence each, saying what is wrong on the before and what changed on the after, in the project's domain words, quoting the page's own words where its language differs
 - a label on the shot with the old or new value, for a change with no look of its own (an alt text, a heading's text or level)
-- the shot cropped to the marks, with enough page around them to place them
+- the shot cropped to the marks, with enough page around them to place them; changes far apart on one page are one shot of its parts, joined with a line between them
 
 [ANNOTATING.md](ANNOTATING.md) does all of it in one ImageMagick call per shot, and levels a storyboard's frames.
 
